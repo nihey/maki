@@ -37,6 +37,7 @@ import { useHomeBack } from '@/hooks/useHomeBack';
 export function MachinesScreen() {
   useHomeBack();
   const {
+    demo,
     machines,
     activeMachine,
     activate,
@@ -182,13 +183,15 @@ export function MachinesScreen() {
         {!!actionError && <Notice message={actionError} danger />}
         <View style={s.between}>
           <Text style={s.eyebrow}>saved · {machines.length}</Text>
-          <Button
-            title="add manually"
-            variant="secondary"
-            disabled={busy || scanning}
-            icon={<Plus size={15} color={c.text} />}
-            onPress={() => setPairing({ name: '', url: '' })}
-          />
+          {!demo && (
+            <Button
+              title="add manually"
+              variant="secondary"
+              disabled={busy || scanning}
+              icon={<Plus size={15} color={c.text} />}
+              onPress={() => setPairing({ name: '', url: '' })}
+            />
+          )}
         </View>
         {machines.map((machine) => {
           const current = machine.id === activeMachine?.id;
@@ -212,14 +215,16 @@ export function MachinesScreen() {
                     </Text>
                   </View>
                 </View>
-                <IconButton
-                  label={`Remove ${machine.name}`}
-                  onPress={() => {
-                    if (!busy && !scanning) setRemoving(machine);
-                  }}
-                >
-                  <Trash2 size={17} color={c.muted} />
-                </IconButton>
+                {!demo && (
+                  <IconButton
+                    label={`Remove ${machine.name}`}
+                    onPress={() => {
+                      if (!busy && !scanning) setRemoving(machine);
+                    }}
+                  >
+                    <Trash2 size={17} color={c.muted} />
+                  </IconButton>
+                )}
               </View>
               {current ? (
                 <View style={[s.row, { gap: 7 }]}>
@@ -251,127 +256,140 @@ export function MachinesScreen() {
           </View>
         )}
         <View style={[s.divider, { marginVertical: 4 }]} />
-        <View style={s.row}>
-          <Network size={21} color={c.accent} />
-          <Text style={s.heading}>discover on tailscale</Text>
-        </View>
-        <Text style={s.muted}>
-          {activeMachine
-            ? `Find devices visible to ${activeMachine.name}. Each computer needs its own Maki bridge and pairing token.`
-            : 'Discovery is available after you pair with a computer running the bridge.'}
-        </Text>
-        <Button
-          title={scanned ? 'refresh discovered devices' : 'discover devices'}
-          variant="secondary"
-          disabled={!client || busy}
-          busy={scanning}
-          icon={<RefreshCw size={17} color={c.text} />}
-          onPress={() => void discover()}
-        />
-        {!!scanError && <Notice message={scanError} danger />}
-        {scanned && !found && peers.length > 0 && (
-          <Text style={s.muted}>checking for bridges…</Text>
-        )}
-        {scanned && !peers.length && (
-          <Notice message="No visible devices were returned. Check Tailscale on the connected computer, or add a machine manually." />
-        )}
-        {discovery && peers.length > 0 && (
+        {demo ? (
+          <Notice message="Offline demo · Exit from Home to pair a real computer." />
+        ) : (
           <>
-            <Text style={s.eyebrow}>
-              bridge found · {discovery.bridges.length}
-            </Text>
-            {discovery.bridges.map(({ peer, saved }) => (
-              <View key={peer.id} style={s.card}>
-                <View style={s.between}>
-                  <View style={{ flex: 1, gap: 3 }}>
-                    <Text numberOfLines={1} style={s.heading}>
-                      {peer.name}
-                    </Text>
-                    <Text style={[s.muted, { fontFamily: mono, fontSize: 11 }]}>
-                      {peer.os ?? 'device'} ·{' '}
-                      {saved
-                        ? `saved as ${saved.name}`
-                        : (bridgeOrigin(peer) ?? '').replace(/^http:\/\//, '')}
-                    </Text>
-                  </View>
-                  <Status status="online" />
-                </View>
-                {!saved && (
-                  <Button
-                    title={`add ${peer.name}`}
-                    variant="secondary"
-                    disabled={busy || scanning}
-                    onPress={() => addPeer(peer)}
-                  />
-                )}
-              </View>
-            ))}
+            <View style={s.row}>
+              <Network size={21} color={c.accent} />
+              <Text style={s.heading}>discover on tailscale</Text>
+            </View>
             <Text style={s.muted}>
-              Checked port 8787 from this phone. A bridge on another port can
-              still be added manually.
+              {activeMachine
+                ? `Find devices visible to ${activeMachine.name}. Each computer needs its own Maki bridge and pairing token.`
+                : 'Discovery is available after you pair with a computer running the bridge.'}
             </Text>
-            {discovery.others.length > 0 && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${showOthers ? 'Hide' : 'Show'} other devices`}
-                accessibilityState={{ expanded: showOthers }}
-                onPress={() => setShowOthers((value) => !value)}
-                style={[s.row, { gap: 6, minHeight: 32 }]}
-              >
-                <Text style={s.eyebrow}>
-                  other devices · {discovery.others.length}
-                </Text>
-                {showOthers ? (
-                  <ChevronDown size={14} color={c.dim} />
-                ) : (
-                  <ChevronRight size={14} color={c.dim} />
-                )}
-              </Pressable>
+            <Button
+              title={
+                scanned ? 'refresh discovered devices' : 'discover devices'
+              }
+              variant="secondary"
+              disabled={!client || busy}
+              busy={scanning}
+              icon={<RefreshCw size={17} color={c.text} />}
+              onPress={() => void discover()}
+            />
+            {!!scanError && <Notice message={scanError} danger />}
+            {scanned && !found && peers.length > 0 && (
+              <Text style={s.muted}>checking for bridges…</Text>
             )}
-            {showOthers && (
+            {scanned && !peers.length && (
+              <Notice message="No visible devices were returned. Check Tailscale on the connected computer, or add a machine manually." />
+            )}
+            {discovery && peers.length > 0 && (
               <>
-                {discovery.others.map((peer) => (
+                <Text style={s.eyebrow}>
+                  bridge found · {discovery.bridges.length}
+                </Text>
+                {discovery.bridges.map(({ peer, saved }) => (
                   <View key={peer.id} style={s.card}>
                     <View style={s.between}>
                       <View style={{ flex: 1, gap: 3 }}>
                         <Text numberOfLines={1} style={s.heading}>
                           {peer.name}
                         </Text>
-                        <Text style={s.muted}>
-                          {peer.os ?? 'Device'}
-                          {peer.self ? ' · Connected computer' : ''}
+                        <Text
+                          style={[s.muted, { fontFamily: mono, fontSize: 11 }]}
+                        >
+                          {peer.os ?? 'device'} ·{' '}
+                          {saved
+                            ? `saved as ${saved.name}`
+                            : (bridgeOrigin(peer) ?? '').replace(
+                                /^http:\/\//,
+                                '',
+                              )}
                         </Text>
                       </View>
-                      <Status status={peer.online ? 'online' : 'offline'} />
+                      <Status status="online" />
                     </View>
-                    <Text
-                      selectable
-                      style={[s.muted, { fontFamily: mono, fontSize: 11 }]}
-                    >
-                      {peer.addresses.join('\n')}
-                    </Text>
-                    {!!peer.dnsName && (
-                      <Text
-                        numberOfLines={1}
-                        style={[s.muted, { fontSize: 11 }]}
-                      >
-                        {peer.dnsName}
-                      </Text>
+                    {!saved && (
+                      <Button
+                        title={`add ${peer.name}`}
+                        variant="secondary"
+                        disabled={busy || scanning}
+                        onPress={() => addPeer(peer)}
+                      />
                     )}
-                    <Button
-                      title={`add ${peer.name}`}
-                      variant="secondary"
-                      disabled={busy || scanning}
-                      onPress={() => addPeer(peer)}
-                    />
                   </View>
                 ))}
                 <Text style={s.muted}>
-                  No bridge answered on port 8787 from these (offline devices,
-                  and any past the first 64, are not checked). Online means
-                  connected to Tailscale. Discovery never installs anything
-                  remotely.
+                  Checked port 8787 from this phone. A bridge on another port
+                  can still be added manually.
                 </Text>
+                {discovery.others.length > 0 && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${showOthers ? 'Hide' : 'Show'} other devices`}
+                    accessibilityState={{ expanded: showOthers }}
+                    onPress={() => setShowOthers((value) => !value)}
+                    style={[s.row, { gap: 6, minHeight: 32 }]}
+                  >
+                    <Text style={s.eyebrow}>
+                      other devices · {discovery.others.length}
+                    </Text>
+                    {showOthers ? (
+                      <ChevronDown size={14} color={c.dim} />
+                    ) : (
+                      <ChevronRight size={14} color={c.dim} />
+                    )}
+                  </Pressable>
+                )}
+                {showOthers && (
+                  <>
+                    {discovery.others.map((peer) => (
+                      <View key={peer.id} style={s.card}>
+                        <View style={s.between}>
+                          <View style={{ flex: 1, gap: 3 }}>
+                            <Text numberOfLines={1} style={s.heading}>
+                              {peer.name}
+                            </Text>
+                            <Text style={s.muted}>
+                              {peer.os ?? 'Device'}
+                              {peer.self ? ' · Connected computer' : ''}
+                            </Text>
+                          </View>
+                          <Status status={peer.online ? 'online' : 'offline'} />
+                        </View>
+                        <Text
+                          selectable
+                          style={[s.muted, { fontFamily: mono, fontSize: 11 }]}
+                        >
+                          {peer.addresses.join('\n')}
+                        </Text>
+                        {!!peer.dnsName && (
+                          <Text
+                            numberOfLines={1}
+                            style={[s.muted, { fontSize: 11 }]}
+                          >
+                            {peer.dnsName}
+                          </Text>
+                        )}
+                        <Button
+                          title={`add ${peer.name}`}
+                          variant="secondary"
+                          disabled={busy || scanning}
+                          onPress={() => addPeer(peer)}
+                        />
+                      </View>
+                    ))}
+                    <Text style={s.muted}>
+                      No bridge answered on port 8787 from these (offline
+                      devices, and any past the first 64, are not checked).
+                      Online means connected to Tailscale. Discovery never
+                      installs anything remotely.
+                    </Text>
+                  </>
+                )}
               </>
             )}
           </>

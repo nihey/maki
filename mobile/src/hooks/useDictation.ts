@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import {
@@ -79,8 +80,10 @@ export function useDictation({
         SpeechRecognizerErrorAndroid.ERROR_LANGUAGE_NOT_SUPPORTED,
     });
     if (!outcome) return;
-    if ('missing' in outcome) setMissing(outcome.missing);
-    else onError(outcome.message);
+    if ('missing' in outcome) {
+      if (Platform.OS === 'android') setMissing(outcome.missing);
+      else onError('On-device dictation is unavailable for this language.');
+    } else onError(outcome.message);
   });
 
   useSpeechRecognitionEvent('end', () => {
@@ -96,10 +99,12 @@ export function useDictation({
       setNotice('');
       try {
         const permission =
-          await ExpoSpeechRecognitionModule.requestMicrophonePermissionsAsync();
+          Platform.OS === 'ios'
+            ? await ExpoSpeechRecognitionModule.requestPermissionsAsync()
+            : await ExpoSpeechRecognitionModule.requestMicrophonePermissionsAsync();
         if (!permission.granted) {
           onError(
-            'Maki needs microphone access to dictate. Allow it in Android Settings › Apps › Maki › Permissions.',
+            'Allow Maki to access the microphone and on-device dictation in your phone settings.',
           );
           return;
         }
@@ -121,7 +126,10 @@ export function useDictation({
               );
               return;
             }
-            if (!hasLocale(support.installedLocales, language)) {
+            if (
+              Platform.OS === 'android' &&
+              !hasLocale(support.installedLocales, language)
+            ) {
               setMissing(language);
               return;
             }

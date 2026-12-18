@@ -77,7 +77,7 @@ export function dictationError(
       event.error === 'language-not-supported'
         ? `This phone's offline speech engine does not support ${name}.`
         : event.error === 'not-allowed' || event.error === 'service-not-allowed'
-          ? 'Maki needs microphone access to dictate. Allow it in Android Settings › Apps › Maki › Permissions.'
+          ? 'Allow Maki to access the microphone and on-device dictation in your phone settings.'
           : `Dictation stopped: ${event.message}`,
   };
 }

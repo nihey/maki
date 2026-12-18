@@ -26,7 +26,7 @@ export async function readProjects(client: Client): Promise<Session> {
   return result.data.session;
 }
 export function useSnapshot() {
-  const { client, activeMachine } = useSession();
+  const { client, activeMachine, demo } = useSession();
   // Primitives: the summary object is new on every render.
   const machineId = activeMachine?.id;
   const machineName = activeMachine?.name;
@@ -34,9 +34,9 @@ export function useSnapshot() {
     if (!client) throw new Error('Connect to Herdr first.');
     const session = await readProjects(client);
     // The home screen widget follows the app's polls at no extra cost.
-    if (machineId && machineName)
+    if (!demo && machineId && machineName)
       syncAgentWidget({ id: machineId, name: machineName }, session);
     return session;
-  }, [client, machineId, machineName]);
+  }, [client, machineId, machineName, demo]);
   return usePoll(load, 3000);
 }

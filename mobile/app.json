@@ -2,23 +2,58 @@
   "expo": {
     "name": "Maki",
     "slug": "maki",
-    "version": "0.10.1",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0E1B2C",
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "org.nihey.maki",
+      "buildNumber": "2",
+      "supportsTablet": false,
+      "icon": "./assets/icon-ios.png",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Maki connects to the private bridge you pair to manage coding sessions on your computers.",
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true,
+          "NSExceptionDomains": {
+            "100.64.0.0/10": {
+              "NSExceptionAllowsInsecureHTTPLoads": true
+            },
+            "192.168.0.0/16": {
+              "NSExceptionAllowsInsecureHTTPLoads": true
+            },
+            "172.16.0.0/12": {
+              "NSExceptionAllowsInsecureHTTPLoads": true
+            },
+            "10.0.0.0/8": {
+              "NSExceptionAllowsInsecureHTTPLoads": true
+            },
+            "127.0.0.1": {
+              "NSExceptionAllowsInsecureHTTPLoads": true
+            }
+          }
+        },
+        "NSSpeechRecognitionUsageDescription": "Maki transcribes your voice on this device into an editable draft. Only you can send the draft.",
+        "NSMicrophoneUsageDescription": "Maki uses the microphone when you dictate a prompt. Speech is transcribed on this device into a draft you can edit before sending.",
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "The pairing scanner reads a QR code from your computer. On iPhone you can enter the bridge address and token manually.",
+        "NSPhotoLibraryUsageDescription": "Maki previews an image you choose to paste into a draft. Only images you confirm are transferred to your paired computer."
+      }
     },
     "android": {
       "package": "io.github.nihey.herdremote",
-      "versionCode": 12,
+      "versionCode": 13,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#C63C23",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "permissions": ["INTERNET"],
+      "permissions": [
+        "INTERNET",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ],
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -37,7 +72,9 @@
       [
         "expo-camera",
         {
-          "recordAudioAndroid": false
+          "recordAudioAndroid": false,
+          "cameraPermission": "The pairing scanner reads a QR code from your computer. On iPhone you can enter the bridge address and token manually.",
+          "microphonePermission": "Maki uses the microphone when you dictate a prompt. Speech is transcribed on this device into a draft you can edit before sending."
         }
       ],
       [
@@ -51,12 +88,13 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Allow $(PRODUCT_NAME) to use the microphone for on-device dictation.",
+          "microphonePermission": "Maki uses the microphone when you dictate a prompt. Speech is transcribed on this device into a draft you can edit before sending.",
           "androidSpeechServicePackages": [
             "com.google.android.as",
             "com.google.android.tts",
             "com.google.android.googlequicksearchbox"
-          ]
+          ],
+          "speechRecognitionPermission": "Maki transcribes your voice on this device into an editable draft. Only you can send the draft."
         }
       ],
       [
@@ -108,6 +146,15 @@
                 ]
               }
             ]
+          },
+          "ios": {
+            "fonts": [
+              "./assets/fonts/NotoSansMono-Regular.ttf",
+              "./assets/fonts/NotoSansMono-Bold.ttf",
+              "./assets/fonts/JetBrainsMono-Medium.ttf",
+              "./assets/fonts/JetBrainsMono-Bold.ttf",
+              "./assets/fonts/PixelifySans-Bold.ttf"
+            ]
           }
         }
       ],
@@ -136,6 +183,13 @@
         }
       ]
     ],
-    "scheme": "herdr-mobile"
+    "scheme": "herdr-mobile",
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "742a7ae6-2094-4d72-a83e-07dbdaa86bee"
+      }
+    },
+    "owner": "nihey"
   }
 }

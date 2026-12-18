@@ -57,9 +57,12 @@ export function toneColor(tone: StatusTone) {
         ? c.review
         : c.dim;
 }
-export const mono = Platform.OS === 'android' ? 'JetBrainsMono' : 'Menlo';
-export const display = Platform.OS === 'android' ? 'PixelifySans' : mono;
-export const terminal = Platform.OS === 'android' ? 'NotoSansMono' : mono;
+export const mono =
+  Platform.OS === 'android' ? 'JetBrainsMono' : 'JetBrainsMono-Medium';
+export const display =
+  Platform.OS === 'android' ? 'PixelifySans' : 'PixelifySans-Bold';
+export const terminal =
+  Platform.OS === 'android' ? 'NotoSansMono' : 'NotoSansMono-Regular';
 export const radius = 0;
 export const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: c.bg },

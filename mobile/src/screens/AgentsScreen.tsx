@@ -3,6 +3,7 @@ import { useState } from 'react';
 import {
   Platform,
   Image,
+  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -61,6 +62,8 @@ export function AgentsScreen() {
   const [destination, setDestination] = useState<Destination>();
 
   const {
+    demo,
+    leaveDemo,
     connection,
     activeMachine,
     activate,
@@ -139,6 +142,18 @@ export function AgentsScreen() {
   );
   return (
     <Screen>
+      {demo && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Exit offline demo"
+          onPress={leaveDemo}
+          style={{ backgroundColor: c.panel, paddingVertical: 9 }}
+        >
+          <Text style={[s.eyebrow, { textAlign: 'center', color: c.accent }]}>
+            Offline demo · Exit
+          </Text>
+        </Pressable>
+      )}
       <View style={[s.row, { paddingHorizontal: 16, paddingTop: 8, gap: 8 }]}>
         <View style={{ flex: 1 }}>
           <Image
@@ -678,7 +693,16 @@ export function AgentsScreen() {
             router.push('/machines');
           }}
         />
-        {Platform.OS === 'android' && (
+        <Button
+          variant="secondary"
+          title="Privacy policy"
+          onPress={() =>
+            void Linking.openURL(
+              'https://github.com/nihey/maki/blob/main/PRIVACY.md',
+            ).catch(() => {})
+          }
+        />
+        {!demo && Platform.OS === 'android' && (
           <>
             <Button
               title="add home screen widget"
@@ -697,7 +721,13 @@ export function AgentsScreen() {
           </>
         )}
         {!!forgetError && <Notice message={forgetError} danger />}
-        {confirmForget ? (
+        {demo ? (
+          <Button
+            title="Exit offline demo"
+            variant="secondary"
+            onPress={leaveDemo}
+          />
+        ) : confirmForget ? (
           <>
             <Text style={s.body}>
               forget {activeMachine?.name ?? 'this machine'}?

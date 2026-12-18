@@ -2,6 +2,7 @@ import brand from '../../assets/maki-night.png';
 import { useRef, useState } from 'react';
 import {
   Image,
+  Linking,
   KeyboardAvoidingView,
   ScrollView,
   Text,
@@ -20,7 +21,7 @@ import { canScan, scanCode } from '@/lib/scan';
 import { Button, c, Field, Notice, s, Screen } from '@/components/ui';
 
 export function ConnectScreen() {
-  const { connect, storageError, reload } = useSession();
+  const { startDemo, connect, storageError, reload } = useSession();
   const [url, setUrl] = useState('');
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
@@ -99,6 +100,13 @@ export function ConnectScreen() {
             Maki is an unofficial Herdr companion. Connect to your computer’s
             bridge over Tailscale to manage agents and terminals.
           </Text>
+          {!busy && !storageError && (
+            <Button
+              title="Try offline demo"
+              variant="secondary"
+              onPress={startDemo}
+            />
+          )}
           {canScan() && !busy && (
             <Button
               title="Scan code"
@@ -166,8 +174,11 @@ export function ConnectScreen() {
             <Text style={s.heading}>On your computer</Text>
             <Text style={s.muted}>
               Turn on Tailscale on your phone and computer. Run the Maki bridge
-              on your computer, then scan the code that npm run pairing -w
-              bridge prints, or enter its address and pairing token above.
+              on your computer, then{' '}
+              {canScan()
+                ? 'scan the code that npm run pairing -w bridge prints, or '
+                : ''}
+              enter its address and pairing token above.
             </Text>
             <View style={s.row}>
               <LockKeyhole size={13} color={c.dim} />
@@ -176,6 +187,15 @@ export function ConnectScreen() {
               </Text>
             </View>
           </View>
+          <Button
+            variant="secondary"
+            title="Privacy policy"
+            onPress={() =>
+              void Linking.openURL(
+                'https://github.com/nihey/maki/blob/main/PRIVACY.md',
+              ).catch(() => {})
+            }
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

@@ -1,5 +1,16 @@
 # Verification
 
+## Maki 1.0.0 on iPhone and Android
+
+| Projects                                         | Remaining limits                                   | Terminal                                          |
+| ------------------------------------------------ | -------------------------------------------------- | ------------------------------------------------- |
+| ![Sample projects](images/maki-ios-projects.png) | ![Sample usage limits](images/maki-ios-limits.png) | ![Offline terminal](images/maki-ios-terminal.png) |
+
+- A UI test on a fresh iPhone 17 Pro Max simulator with iOS 26.5 launched Maki, tapped **Try offline demo**, displayed Projects, opened and closed Limits, and opened the sample task **Choose a database**. The screenshots above show fictional sessions. Live pairing and dictation still need a physical iPhone check.
+- The demo regression test uses the same Apollo operations as the app. It checks that project edits and new terminals stay on the selected machine, that starting over clears the sample state, and that prompts and Hermes never call HTTP.
+- The signed Android App Bundle uses version code 13. Verify it with `jarsigner -verify artifacts/maki.aab`. The [Play feature graphic](images/maki-play-feature.png) uses the same Night artwork as the app.
+- The App Store build uses build number 2. Verify the usage descriptions for microphone, speech recognition, camera and photo library in the final IPA. Keep private signing files and reviewer contacts outside this repository.
+
 ## Maki 0.10.1 • Pixel Crest Night
 
 | Pairing                                  | Projects                                               | Remaining limits                                       |

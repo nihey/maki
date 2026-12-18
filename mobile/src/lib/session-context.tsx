@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { ApolloProvider } from '@apollo/client/react';
 import * as SecureStore from 'expo-secure-store';
+import { createDemo } from './demo';
 import { createClient } from './graphql';
 import type { View } from './projects';
 import type { Connection } from './connection';
@@ -39,6 +40,9 @@ const defaultView: ProjectView = {
   grouped: true,
 };
 type Context = {
+  demo: boolean;
+  startDemo: () => void;
+  leaveDemo: () => void;
   projectView: ProjectView;
   updateView: (patch: Partial<ProjectView>) => void;
   ready: boolean;
@@ -72,10 +76,18 @@ const storageMessage =
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const store = useMemo(() => new MachineStore(SecureStore), []);
-  const [state, setState] = useState<MachineState>({
+  const [saved, setState] = useState<MachineState>({
     machines: [],
     activeId: null,
   });
+  const [demo, setDemo] = useState<ReturnType<typeof createDemo> | null>(null);
+  const [demoId, setDemoId] = useState<string | null>(null);
+  const state = demo ? { machines: demo.machines, activeId: demoId } : saved;
+  function leaveDemo() {
+    setDemo(null);
+    setDemoId(null);
+    setView(defaultView);
+  }
   const [projectView, setView] = useState(defaultView);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -83,16 +95,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const writing = useRef(false);
   const active = state.machines.find((m) => m.id === state.activeId) ?? null;
   const client = useMemo(
-    () => (active ? createClient(active) : null),
-    [active],
+    () =>
+      active ? (demo ? demo.clientFor(active.id) : createClient(active)) : null,
+    [active, demo],
   );
   // Stable while the saved machines are, so hooks can depend on it.
   const clientFor = useCallback(
     (id: string, timeoutMs?: number) => {
+      if (demo) return demo.clientFor(id);
       const machine = state.machines.find((m) => m.id === id);
       return machine ? createClient(machine, timeoutMs) : null;
     },
-    [state.machines],
+    [state.machines, demo],
   );
   const currentClient = useRef(client);
   currentClient.current = client;
@@ -126,16 +140,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // first load is left to the home screen's poll.
   const widgetMachine = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || demo) return;
     if (
       widgetMachine.current !== undefined &&
       widgetMachine.current !== state.activeId
     )
       refreshAgentWidget();
     widgetMachine.current = state.activeId;
-  }, [ready, state.activeId]);
+  }, [ready, state.activeId, demo]);
 
   async function change(operation: () => Promise<MachineState>) {
+    if (demo) throw Error('Leave the offline demo to manage connections.');
     if (writing.current)
       throw new Error('A machine change is already in progress. Please wait.');
     writing.current = true;
@@ -157,6 +172,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     url,
   }));
   const value: Context = {
+    demo: !!demo,
+    leaveDemo,
+    startDemo: () => {
+      if (
+        !ready ||
+        storageError ||
+        writing.current ||
+        saved.machines.length ||
+        demo
+      )
+        return;
+      const trial = createDemo();
+      setDemoId(trial.machines[0].id);
+      setDemo(trial);
+    },
     projectView,
     updateView: (patch) => setView((previous) => ({ ...previous, ...patch })),
     ready,
@@ -168,7 +198,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     client,
     connect: async (url, token, name, signal) =>
       change(() => pairMachine(store, { url, token, name }, signal)),
-    activate: (id) => change(() => store.activate(id)),
+    activate: async (id) => {
+      if (!demo) return change(() => store.activate(id));
+      if (!demo.machines.some((m) => m.id === id))
+        throw Error('Unknown demo machine');
+      setDemoId(id);
+    },
     clientFor,
     remove: (id) => change(() => store.remove(id)),
     forget: () =>
