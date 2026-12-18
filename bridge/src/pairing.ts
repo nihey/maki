@@ -13,7 +13,7 @@ export function bridgeUrl(host: string, port: number) {
 
 /**
  * What the QR holds: JSON text, never a link. A `herdr-mobile://` link would
- * let any camera app open Herd Remote with the token in a route parameter.
+ * let any camera app open Maki with the token in a route parameter.
  */
 export function pairingPayload(input: {
   url: string;
@@ -81,7 +81,7 @@ export function pairingText(
   return [
     ...lines,
     '',
-    'Scan it in Herd Remote with scan code:',
+    'Scan it in Maki with scan code:',
     terminalQR(payload),
   ].join('\n');
 }

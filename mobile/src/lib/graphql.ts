@@ -57,43 +57,134 @@ export async function verifyBridge(
     probe.stop();
   }
 }
+const sessionFields = gql`
+  fragment SessionFields on Session {
+    version
+    protocol
+    workspaces {
+      id
+      label
+      status
+    }
+    tabs {
+      id
+      workspaceId
+      label
+    }
+    agents {
+      paneId
+      workspaceId
+      tabId
+      name
+      kind
+      title
+      cwd
+      status
+      interactiveReady
+    }
+    panes {
+      id
+      workspaceId
+      tabId
+      label
+      title
+      cwd
+      kind
+      status
+    }
+  }
+`;
 export const SESSION = gql`
   query Session {
     session {
-      version
-      protocol
-      workspaces {
-        id
-        label
-        status
-      }
-      tabs {
-        id
-        workspaceId
-        label
-      }
-      agents {
-        paneId
-        workspaceId
-        tabId
-        name
-        kind
-        title
-        cwd
-        status
-        interactiveReady
-      }
-      panes {
-        id
-        workspaceId
-        tabId
-        label
-        title
-        cwd
-        kind
-        status
+      ...SessionFields
+    }
+  }
+  ${sessionFields}
+`;
+export const PROJECT_SESSION = gql`
+  query ProjectSession {
+    session {
+      ...SessionFields
+      projects {
+        pinned
+        rows {
+          paneId
+          identity
+          project
+          base
+          suggestion
+        }
       }
     }
+  }
+  ${sessionFields}
+`;
+export const ASSIGN_PROJECT = gql`
+  mutation AssignProject($paneId: ID!, $identity: ID!, $project: String) {
+    assignProject(paneId: $paneId, identity: $identity, project: $project) {
+      ok
+    }
+  }
+`;
+export const PIN_PROJECT = gql`
+  mutation PinProject($project: String!, $remove: Boolean!) {
+    pinProject(project: $project, remove: $remove) {
+      ok
+    }
+  }
+`;
+export const GROUP_TERMINAL = gql`
+  mutation GroupTerminal(
+    $workspaceId: ID
+    $folder: String
+    $origin: ProjectOrigin!
+  ) {
+    startTerminal(workspaceId: $workspaceId, folder: $folder, origin: $origin) {
+      paneId
+      tabId
+      workspaceId
+      ready
+    }
+  }
+`;
+export const GROUP_AGENT = gql`
+  mutation GroupAgent(
+    $workspaceId: ID
+    $folder: String
+    $origin: ProjectOrigin!
+    $name: String!
+    $kind: String!
+  ) {
+    startSession(
+      workspaceId: $workspaceId
+      folder: $folder
+      origin: $origin
+      name: $name
+      kind: $kind
+    ) {
+      paneId
+      tabId
+      workspaceId
+      name
+      kind
+      ready
+    }
+  }
+`;
+export const BALANCES = gql`
+  query Balances {
+    balances {
+      provider
+      fiveHour
+      weekly
+      status
+    }
+  }
+`;
+export const ATTACH_IMAGE = gql`
+  mutation AttachImage($paneId: ID!, $identity: ID!, $image: String!) {
+    attachImage(paneId: $paneId, identity: $identity, image: $image)
   }
 `;
 // The home screen widget: only the fields it draws. Valid on a 0.4.0 bridge.

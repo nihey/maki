@@ -1,4 +1,4 @@
-"""Herd Remote's Hermes coordinator host.
+"""Maki's Hermes coordinator host.
 
 Runs one Hermes agent in-process whose only tools are the ones the bridge
 sends in `start`. Every tool call is relayed to the bridge over stdout and

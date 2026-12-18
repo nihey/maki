@@ -24,28 +24,27 @@ export function tint(hex: string, alpha: number) {
   return `rgba(${(value >> 16) & 255},${(value >> 8) & 255},${value & 255},${alpha})`;
 }
 
-// The user's terminal: GNOME Terminal's dark scheme under Herdr's catppuccin.
-const accent = '#89B4FA';
+// Maki • Pixel Crest Night. Surface tones and text stay independent of status.
+const accent = '#FF8765';
 export const c = {
-  bg: '#171421',
-  panel: '#1E1E2E',
-  elevated: '#313244',
-  line: '#313244',
-  text: '#CDD6F4',
-  muted: '#A6ADC8',
-  dim: '#6C7086',
+  bg: '#0E1B2C',
+  panel: '#15263E',
+  widget: '#172D41',
+  elevated: '#223954',
+  line: '#364C68',
+  frame: '#426283',
+  text: '#FFF3DC',
+  muted: '#B7CADC',
+  dim: '#95ADC4',
   accent,
-  /** Text on accent backgrounds. */
-  ink: '#171421',
-  /** Working. */
-  amber: '#F9E2AF',
-  /** Needs input, danger. */
-  red: '#F38BA8',
-  /** Done, success. */
-  green: '#A6E3A1',
-  /** Terminal output text. */
-  term: '#D0CFCC',
-  /** Highlighted row, like Herdr's selected row. */
+  shadow: '#081526',
+  pressedEdge: '#AB4529',
+  ink: '#0E1B2C',
+  amber: '#FFD194',
+  red: '#FF9D7D',
+  green: '#88E3CE',
+  review: '#9EC5EE',
+  term: '#FFF3DC',
   select: tint(accent, 0.14),
   scrim: '#00000099',
 };
@@ -53,14 +52,15 @@ export function toneColor(tone: StatusTone) {
   return tone === 'red'
     ? c.red
     : tone === 'amber'
-      ? c.amber
+      ? c.green
       : tone === 'green'
-        ? c.green
+        ? c.review
         : c.dim;
 }
-/** Noto Sans Mono (bundled, the user's terminal font); weights 400 and 700. */
-export const mono = Platform.OS === 'android' ? 'NotoSansMono' : 'Menlo';
-export const radius = 4;
+export const mono = Platform.OS === 'android' ? 'JetBrainsMono' : 'Menlo';
+export const display = Platform.OS === 'android' ? 'PixelifySans' : mono;
+export const terminal = Platform.OS === 'android' ? 'NotoSansMono' : mono;
+export const radius = 0;
 export const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: c.bg },
   page: { padding: 18, gap: 16 },
@@ -73,16 +73,16 @@ export const s = StyleSheet.create({
   },
   title: {
     color: c.text,
-    fontFamily: mono,
-    fontSize: 22,
+    fontFamily: display,
+    fontSize: 25,
     lineHeight: 30,
     fontWeight: '700',
   },
   heading: {
     color: c.text,
-    fontFamily: mono,
-    fontSize: 16,
-    lineHeight: 22,
+    fontFamily: display,
+    fontSize: 20,
+    lineHeight: 25,
     fontWeight: '700',
   },
   body: { color: c.text, fontFamily: mono, fontSize: 14, lineHeight: 20 },
@@ -108,7 +108,7 @@ export const s = StyleSheet.create({
     paddingHorizontal: 10,
     borderLeftWidth: 2,
     borderLeftColor: 'transparent',
-    borderRadius: 2,
+    borderRadius: radius,
     gap: 3,
   },
   selected: { backgroundColor: c.select, borderLeftColor: c.accent },
@@ -127,7 +127,7 @@ export function Pulse({
         style={{
           width: size,
           height: size,
-          borderRadius: size / 2,
+          borderRadius: 0,
           backgroundColor: color,
         }}
       />
@@ -237,6 +237,10 @@ export function Button({
           gap: 8,
           borderWidth: variant === 'primary' || variant === 'ghost' ? 0 : 1,
           borderColor: variant === 'danger' ? tint(c.red, 0.35) : c.line,
+          ...(variant === 'primary' && {
+            borderBottomWidth: 3,
+            borderBottomColor: c.pressedEdge,
+          }),
           backgroundColor:
             variant === 'primary'
               ? c.accent
@@ -252,9 +256,9 @@ export function Button({
       <Text
         style={{
           color: fg,
-          fontFamily: mono,
-          fontSize: 13,
-          lineHeight: 18,
+          fontFamily: variant === 'primary' ? display : mono,
+          fontSize: variant === 'primary' ? 17 : 13,
+          lineHeight: variant === 'primary' ? 20 : 18,
           fontWeight: variant === 'primary' ? '700' : '400',
         }}
       >
@@ -453,8 +457,8 @@ export function Sheet({
           edges={['bottom']}
           style={{
             backgroundColor: c.panel,
-            borderTopLeftRadius: 8,
-            borderTopRightRadius: 8,
+            borderTopLeftRadius: radius,
+            borderTopRightRadius: radius,
             borderTopWidth: 1,
             borderColor: c.line,
             maxHeight: '90%',

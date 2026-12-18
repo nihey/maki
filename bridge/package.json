@@ -1,6 +1,6 @@
 {
-  "name": "@herdr-mobile/bridge",
-  "version": "0.9.0",
+  "name": "@maki/bridge",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,5 +15,6 @@
     "graphql": "^16.11.0",
     "graphql-yoga": "^5.16.0",
     "toqr": "^0.1.1"
-  }
+  },
+  "description": "Local GraphQL bridge between Maki and Herdr."
 }

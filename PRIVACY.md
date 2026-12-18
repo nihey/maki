@@ -1,8 +1,8 @@
-# Herd Remote privacy policy
+# Maki privacy policy
 
-Effective December 1, 2026.
+Effective December 18, 2026.
 
-Herd Remote is an unofficial Android companion for [Herdr](https://github.com/herdrdev/herdr). It is not affiliated with the Herdr project. Its source is published at <https://github.com/nihey/herdr-mobile>.
+Maki is an unofficial Android companion for [Herdr](https://github.com/herdrdev/herdr). It is not affiliated with the Herdr project. Its source is published at <https://github.com/nihey/maki>.
 
 ## Summary
 
@@ -17,9 +17,17 @@ Removing a machine in the app deletes its saved entry. Uninstalling the app, or 
 
 ## Data sent over the network
 
-The app sends requests only to the bridge addresses that you enter or pick. The recommended setup is your private Tailscale network. These requests carry the pairing token, the prompts, keys and text that you send, the sessions and terminals that you start (project, home or other folder, agent kind and name), the commands that you run in terminals, and the agent status and terminal output that your computer returns. When you open device discovery, they also return the names and private addresses of the devices on your tailnet. When you tap discover, the app also sends one request without your pairing token to port 8787 of each online device on your tailnet (at most 64) to see which ones run the bridge; the results are kept only while the screen is open. When you browse folders for a new session, they return the names of the folders on your computer that you open, never files or their contents; the app keeps them only while the folder list is open. This data moves between your phone and your own computer. It is not sent to the developer or to any other party, except what you choose to send to Hermes's model provider (see Hermes).
+The app sends requests only to the bridge addresses that you enter or pick. The recommended setup is your private Tailscale network. These requests carry the pairing token, the prompts, keys and text that you send, the sessions and terminals that you start (project, home or other folder, agent kind and name), the commands that you run in terminals, and the agent status and terminal output that your computer returns. When you open device discovery, they also return the names and private addresses of the devices on your tailnet. When you tap discover, the app also sends one request without your pairing token to port 8787 of each online device on your tailnet (at most 64) to see which ones run the bridge; the results are kept only while the screen is open. When you browse folders for a new session, they return the names of the folders on your computer that you open, never files or their contents; the app keeps them only while the folder list is open. This data moves between your phone and your own computer. It is not sent to the developer or to any other party, except for services you choose to use on your computer, including agent and quota providers.
 
 **Scanning a pairing code.** When you tap **scan code**, Android opens Google's code scanner, which is part of Google Play services. The app has no camera permission and never sees the camera image: the scanner hands the app only the text of the code (the bridge address, its pairing token and the computer's name), which the app puts into the pairing fields and saves like a typed pairing. Google states that all image processing happens on the device and that Google does not store the results or image data. The first time it is used, Google Play services may need to download the scanner. Google's ML Kit, which provides the scanner, sends Google diagnostic and usage data when it is used: the device's manufacturer, model and OS version, the app's package name and version, a per-installation identifier that is not meant to identify you or your device, and performance metrics, settings and error codes. Google states that it uses this data for diagnostics and usage analytics, encrypts it in transit and does not transfer it to third parties ([ML Kit's Android data disclosure](https://developers.google.com/ml-kit/android-data-disclosure)).
+
+## Projects, limits and clipboard images
+
+In the all-machines view the phone requests task and project information from each paired computer independently while the view is active. These snapshots stay in memory. Group names, pinned headings and tab assignments are saved on the relevant computer. An optional shared assignment file also updates the desktop sidebar. Removing a phone profile leaves those computer settings in place.
+
+When you open limits, a configured computer can query its local tools and their account services. Only provider names, remaining percentages and a limited status reach the phone. The app never requests account credentials for those tools.
+
+The app reads an image from Android's clipboard only when you tap the image button. The preview stays on the phone until you choose **add to draft**. This uploads a PNG (up to 3 MiB and 20 megapixels) to your paired computer and puts the file path in the draft. The bridge schedules deletion after one hour and checks for expired files at startup. Cancelling the draft after upload does not delete the file early. If you send the path, an agent may read the image and share it with its provider under that service's own policies.
 
 ## Home screen widget
 
@@ -27,7 +35,7 @@ If you add the optional home screen widget, it shows the active machine's name a
 
 ## Hermes
 
-The app includes an optional chat with a Hermes agent that runs on your computer, started by your bridge. Hermes starts when you open the Hermes chat. When you use it, your messages to Hermes, and what Hermes reads from your agents to answer (their names, task titles, project names and folders, status and recent terminal output, which can include code, logs or anything an agent printed), are sent from your computer to the AI model provider that Hermes is configured to use there. By default that is OpenAI, through your own Codex sign-in. When Hermes starts with a model it has not used before, it first sends one short test request with no agent data. The conversation is kept on your computer in Hermes's own session store. Nothing is sent to a model provider unless you open the Hermes chat. Reporting a reply opens a draft email in your email app; nothing is sent unless you send it.
+The app includes an optional chat with a Hermes agent that runs on your computer, started by your bridge. Hermes starts when you open the Hermes chat. When you use it, your messages to Hermes, and what Hermes reads from your agents to answer (their names, task titles, project names and folders, status and recent terminal output, which can include code, logs or anything an agent printed), are sent from your computer to the AI model provider that Hermes is configured to use there. By default that is OpenAI, through your own Codex sign-in. When Hermes starts with a model it has not used before, it first sends one short test request with no agent data. The conversation is kept on your computer in Hermes's own session store. Maki only initiates Hermes model requests when you use the Hermes chat. Reporting a reply opens a draft email in your email app; nothing is sent unless you send it.
 
 ## Microphone
 
@@ -46,4 +54,4 @@ The app is a developer tool. It is not directed at children.
 
 ## Changes and contact
 
-Changes to this policy are published in this file, with a new effective date. Send questions through [GitHub issues](https://github.com/nihey/herdr-mobile/issues).
+Changes to this policy are published in this file, with a new effective date. Send questions through [GitHub issues](https://github.com/nihey/maki/issues).

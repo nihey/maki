@@ -5,8 +5,8 @@ set -euo pipefail
 project_dir="$(cd "$(dirname "$0")/.." && pwd)"
 format="${1:-apk}"
 case "$format" in
-  apk) task=assembleRelease abis=arm64-v8a output=apk/release/app-release.apk artifact=herdr-mobile.apk ;;
-  bundle) task=bundleRelease abis=armeabi-v7a,arm64-v8a,x86,x86_64 output=bundle/release/app-release.aab artifact=herdr-mobile.aab ;;
+  apk) task=assembleRelease abis=arm64-v8a output=apk/release/app-release.apk artifact=maki.apk ;;
+  bundle) task=bundleRelease abis=armeabi-v7a,arm64-v8a,x86,x86_64 output=bundle/release/app-release.aab artifact=maki.aab ;;
   *) printf 'Usage: build-android.sh [apk|bundle]\n' >&2; exit 1 ;;
 esac
 export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"

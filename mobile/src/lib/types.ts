@@ -21,6 +21,7 @@ export type Pane = {
 };
 export type Workspace = { id: string; label: string; status: string };
 export type Session = {
+  projects?: import('./projects').ProjectIndex | null;
   version: string;
   protocol: number;
   workspaces: Workspace[];

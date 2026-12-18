@@ -1,20 +1,21 @@
 {
   "name": "mobile",
-  "version": "0.9.0",
+  "version": "0.10.1",
   "main": "index.ts",
   "dependencies": {
     "@apollo/client": "^4.3.3",
-    "expo": "~57.0.30",
-    "expo-build-properties": "~57.0.22",
+    "expo": "~57.0.34",
+    "expo-build-properties": "~57.0.24",
     "expo-camera": "~57.0.6",
-    "expo-constants": "~57.0.22",
-    "expo-dev-client": "~57.0.20",
+    "expo-clipboard": "~57.0.2",
+    "expo-constants": "~57.0.25",
+    "expo-dev-client": "~57.0.22",
     "expo-font": "~57.0.4",
-    "expo-linking": "~57.0.13",
-    "expo-router": "~57.0.28",
+    "expo-linking": "~57.0.14",
+    "expo-router": "~57.0.32",
     "expo-secure-store": "~57.0.4",
     "expo-speech-recognition": "~57.1.1",
-    "expo-splash-screen": "~57.0.10",
+    "expo-splash-screen": "~57.0.12",
     "expo-status-bar": "~57.0.1",
     "expo-system-ui": "~57.0.4",
     "graphql": "^16.14.2",
@@ -43,5 +44,6 @@
     "export:android": "expo export --platform android",
     "prebuild": "expo prebuild --platform android"
   },
-  "private": true
+  "private": true,
+  "description": "Maki for Android"
 }

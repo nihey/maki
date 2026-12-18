@@ -1,11 +1,11 @@
 [Unit]
-Description=Herdr Mobile bridge
+Description=Maki bridge
 After=network-online.target
 
 [Service]
 Type=simple
 # Replace these two paths with your checkout and absolute Node.js executable.
-WorkingDirectory=/home/YOUR_USER/devel/herdr-mobile/bridge
+WorkingDirectory=/home/YOUR_USER/devel/maki/bridge
 ExecStart=/absolute/path/to/node --env-file-if-exists=.env dist/index.js
 Restart=on-failure
 RestartSec=5

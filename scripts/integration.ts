@@ -14,6 +14,7 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { HerdrClient } from '../bridge/src/socket.js';
+import { projectStore } from '../bridge/src/projects.js';
 import { createBridge } from '../bridge/src/server.js';
 import { createActions, defaultStartTiming } from '../bridge/src/actions.js';
 import {
@@ -26,11 +27,11 @@ import { spawnHost } from '../bridge/src/hermes/host.js';
 import { createTools } from '../bridge/src/hermes/tools.js';
 
 // Always create a private named session. Never target the user's default socket.
-const name = `herdr-mobile-test-${process.pid}`;
+const name = `maki-test-${process.pid}`;
 // A stand-in `codex` first on PATH lets startSession launch an "agent" that only
 // echoes its input. Panes use plain /bin/sh so no shell startup script can put
 // a real agent CLI ahead of it; both are verified before anything is sent.
-const fakeBin = mkdtempSync(join(tmpdir(), 'herdr-mobile-fake-'));
+const fakeBin = mkdtempSync(join(tmpdir(), 'maki-fake-'));
 writeFileSync(
   join(fakeBin, 'codex'),
   [
@@ -43,7 +44,7 @@ writeFileSync(
 );
 chmodSync(join(fakeBin, 'codex'), 0o755);
 // Home terminals open here instead of the developer's real home folder.
-const fakeHome = mkdtempSync(join(tmpdir(), 'herdr-mobile-home-'));
+const fakeHome = mkdtempSync(join(tmpdir(), 'maki-home-'));
 // Like a slow ~/.bashrc: the shell runs a child for a second before its prompt,
 // so startSession has to wait for the shell to be available.
 writeFileSync(join(fakeBin, 'shrc'), 'sleep 1\n');
@@ -91,6 +92,7 @@ try {
     token,
     request: client.request.bind(client),
     homeDir: fakeHome,
+    extras: { projects: projectStore(fakeHome, socketPath) },
   });
   const execute = async <T>(query: string, variables = {}) => {
     const response = await app(
@@ -245,12 +247,45 @@ try {
     await waitFor(sessionPane, (text) => text.includes('received: first task')),
     'The new session did not receive its first task.',
   );
-  // Plain terminal in the project: a new tab with a shell, nothing typed.
+
+  // Group the test tab, then use its identity and folder for the + action.
+  const readGroups = async () =>
+    (
+      await execute<{
+        session: {
+          projects: {
+            rows: { paneId: string; identity: string; project: string }[];
+          };
+        };
+      }>('{session{projects{rows{paneId identity project}}}}')
+    ).session.projects.rows;
+  const source = (await readGroups()).find((p) => p.paneId === sessionPane);
+  assert(source?.identity, 'Herdr did not report a stable terminal ID.');
+  const origin = {
+    paneId: sessionPane,
+    identity: source.identity,
+    project: 'Example',
+  };
+  await execute(
+    'mutation($paneId:ID!,$identity:ID!,$project:String!){assignProject(paneId:$paneId,identity:$identity,project:$project){ok}}',
+    origin,
+  );
   const opened = await execute<{
     startTerminal: { paneId: string; tabId: string; ready: boolean };
-  }>('mutation($w:ID){startTerminal(workspaceId:$w){paneId tabId ready}}', {
-    w: workspaceId,
-  });
+  }>(
+    'mutation($w:ID,$origin:ProjectOrigin!){startTerminal(workspaceId:$w,origin:$origin){paneId tabId ready}}',
+    {
+      w: workspaceId,
+      origin,
+    },
+  );
+  const grouped = await readGroups();
+  for (const id of [sessionPane, opened.startTerminal.paneId])
+    assert.equal(grouped.find((p) => p.paneId === id)?.project, origin.project);
+  assert.notEqual(
+    grouped.find((p) => p.paneId === paneId)?.project,
+    origin.project,
+  );
   const terminal = opened.startTerminal;
   assert.equal(
     terminal.ready,
@@ -372,7 +407,7 @@ try {
   const hermesPython = join(homedir(), '.hermes/hermes-agent/venv/bin/python');
   let hermesSummary = ' Hermes skipped (Hermes is not installed).';
   if (existsSync(hermesPython)) {
-    const hermesHome = mkdtempSync(join(tmpdir(), 'herdr-mobile-hermes-'));
+    const hermesHome = mkdtempSync(join(tmpdir(), 'maki-hermes-'));
     const send = (message: string) => ({
       tool: 'send_to_agent',
       args: { agent_id: sessionPane, message },
@@ -508,7 +543,7 @@ try {
     }
   }
   console.log(
-    `Live integration passed against Herdr ${session.session.version}: authenticated snapshot → literal terminal text → Enter → captured output; new session tab → agent start → first task; terminal tab → command; home workspace → reused; folder browse → new workspace → its project reused.${hermesSummary}`,
+    `Live integration passed against Herdr ${session.session.version}: authenticated snapshot → literal terminal text → Enter → captured output; new session tab → agent start → first task; reclassify → grouped terminal → command; home workspace → reused; folder browse → new workspace → its project reused.${hermesSummary}`,
   );
 } finally {
   if (client) await client.request('server.stop').catch(() => {});

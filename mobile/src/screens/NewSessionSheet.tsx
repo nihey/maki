@@ -16,6 +16,8 @@ import { useSession } from '@/lib/session-context';
 import { useDictation } from '@/hooks/useDictation';
 import {
   HOME_FOLDER,
+  GROUP_AGENT,
+  GROUP_TERMINAL,
   KEYS,
   NEW_SESSION_OPTIONS,
   PROMPT,
@@ -95,6 +97,7 @@ function openedPane(reason: unknown) {
 export function NewSessionSheet({
   agents: homeAgents,
   initialWorkspaceId,
+  destination,
   startOnMachines,
   onClose,
   onOpen,
@@ -102,6 +105,7 @@ export function NewSessionSheet({
   /** The active machine's agents, from the home screen's poll. */
   agents: SheetAgent[];
   initialWorkspaceId: string | null;
+  destination?: import('@/lib/projects').Destination;
   /** Open on the machine list (the active machine could not be read). */
   startOnMachines: boolean;
   onClose: () => void;
@@ -114,7 +118,9 @@ export function NewSessionSheet({
   const { client, activeMachine, machines, clientFor } = useSession();
   // The machine the session starts on; the home screen stays on the active
   // one until the start.
-  const [machineId, setMachineId] = useState(activeMachine?.id ?? '');
+  const [machineId, setMachineId] = useState(
+    destination?.machineId ?? activeMachine?.id ?? '',
+  );
   const [choosingMachine, setChoosingMachine] = useState(startOnMachines);
   const { statuses, refresh: refreshStatuses } = useMachineStatuses();
   const onActive = machineId === activeMachine?.id;
@@ -128,7 +134,7 @@ export function NewSessionSheet({
     [onActive, clientFor, machineId],
   );
   useEffect(() => () => other?.stop(), [other]);
-  const sheetClient = other ?? client;
+  const sheetClient = onActive ? client : other;
   const [otherAgents, setOtherAgents] = useState<SheetAgent[]>([]);
   const agents = onActive ? homeAgents : otherAgents;
   const [projects, setProjects] = useState<Project[] | null>(null);
@@ -143,7 +149,7 @@ export function NewSessionSheet({
   const [picking, setPicking] = useState(!initialWorkspaceId);
   const [browsing, setBrowsing] = useState(false);
   const [filter, setFilter] = useState('');
-  const [kind, setKind] = useState('');
+  const [kind, setKind] = useState(destination ? TERMINAL : '');
   const [showMore, setShowMore] = useState(false);
   const [customName, setCustomName] = useState<string | null>(null);
   // The generated name used by the last attempt, kept for any retry.
@@ -172,7 +178,12 @@ export function NewSessionSheet({
       .then((result) => {
         if (!current()) return;
         if (!result.data) throw new Error('No projects returned.');
-        setProjects(listedProjects(result.data.session.workspaces));
+        setProjects(
+          listedProjects(
+            result.data.session.workspaces,
+            machineId === destination?.machineId ? initialWorkspaceId : null,
+          ),
+        );
         setSupported(result.data.agentKinds);
         setLoadError('');
       })
@@ -201,7 +212,14 @@ export function NewSessionSheet({
         .catch(() => {
           // The project list reports a machine that cannot be read.
         });
-  }, [sheetClient, client, machineName]);
+  }, [
+    sheetClient,
+    client,
+    machineName,
+    machineId,
+    destination?.machineId,
+    initialWorkspaceId,
+  ]);
   useEffect(() => {
     alive.current = true;
     load();
@@ -223,6 +241,13 @@ export function NewSessionSheet({
   const target =
     project && project.id !== HOME && project.id !== FOLDER ? project.id : null;
   const chosenFolder = project?.id === FOLDER ? project.cwd : null;
+  const origin =
+    machineId === destination?.machineId &&
+    (initialWorkspaceId === workspaceId || !initialWorkspaceId)
+      ? destination?.origin
+      : undefined;
+  const selectedFolder =
+    (origin?.paneId && destination?.sourceFolder) || project?.cwd;
   const choices = useMemo(
     () => kindChoices(agents, target ?? '', supported),
     [agents, target, supported],
@@ -268,7 +293,7 @@ export function NewSessionSheet({
     if (id === machineId) return;
     // Projects, folders, kinds and names belong to one machine; the first
     // task is kept.
-    const toActive = id === activeMachine?.id;
+    const toActive = id === (destination?.machineId ?? activeMachine?.id);
     setMachineId(id);
     setProjects(null);
     setSupported([]);
@@ -326,12 +351,17 @@ export function NewSessionSheet({
       const result = await sheetClient.mutate<{
         startTerminal: StartedTerminal;
       }>(
-        chosenFolder !== null
+        origin
           ? {
-              mutation: START_FOLDER_TERMINAL,
-              variables: { folder: chosenFolder },
+              mutation: GROUP_TERMINAL,
+              variables: { workspaceId: target, folder: chosenFolder, origin },
             }
-          : { mutation: START_TERMINAL, variables: { workspaceId: target } },
+          : chosenFolder !== null
+            ? {
+                mutation: START_FOLDER_TERMINAL,
+                variables: { folder: chosenFolder },
+              }
+            : { mutation: START_TERMINAL, variables: { workspaceId: target } },
       );
       if (!result.data) throw new Error('No terminal returned.');
       started = result.data.startTerminal;
@@ -388,20 +418,31 @@ export function NewSessionSheet({
       const result = await sheetClient.mutate<{
         startSession: StartedSession;
       }>({
-        ...(chosenFolder !== null
+        ...(origin
           ? {
-              mutation: START_FOLDER_SESSION,
-              variables: { folder: chosenFolder, kind: chosenKind, name },
+              mutation: GROUP_AGENT,
+              variables: {
+                workspaceId: target,
+                folder: chosenFolder,
+                origin,
+                kind: chosenKind,
+                name,
+              },
             }
-          : target === null
+          : chosenFolder !== null
             ? {
-                mutation: START_HOME_SESSION,
-                variables: { kind: chosenKind, name },
+                mutation: START_FOLDER_SESSION,
+                variables: { folder: chosenFolder, kind: chosenKind, name },
               }
-            : {
-                mutation: START_SESSION,
-                variables: { workspaceId: target, kind: chosenKind, name },
-              }),
+            : target === null
+              ? {
+                  mutation: START_HOME_SESSION,
+                  variables: { kind: chosenKind, name },
+                }
+              : {
+                  mutation: START_SESSION,
+                  variables: { workspaceId: target, kind: chosenKind, name },
+                }),
       });
       if (!result.data) throw new Error('No session returned.');
       started = result.data.startSession;
@@ -547,6 +588,9 @@ export function NewSessionSheet({
         </>
       )}
       {!choosingMachine && !(showPicker && browsing) && machineRow}
+      {!choosingMachine && origin && (
+        <Text style={s.muted}>Group · {origin.project}</Text>
+      )}
       {!choosingMachine && !!loadError && <Notice message={loadError} danger />}
       {!choosingMachine && !projects && !loadError && (
         <View style={{ height: 120 }}>
@@ -635,7 +679,7 @@ export function NewSessionSheet({
               <Text numberOfLines={1} style={[s.body, { fontWeight: '700' }]}>
                 {project.label}
               </Text>
-              {!!project.cwd && (
+              {!!selectedFolder && (
                 <Text
                   numberOfLines={1}
                   ellipsizeMode="middle"
@@ -643,7 +687,7 @@ export function NewSessionSheet({
                 >
                   {project.id === FOLDER && folder
                     ? folder.label
-                    : shortPath(project.cwd)}
+                    : shortPath(selectedFolder)}
                 </Text>
               )}
             </View>

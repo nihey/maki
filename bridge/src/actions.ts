@@ -1,5 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { GraphQLError } from 'graphql';
+import type { Origin, ProjectStore } from './projects.js';
 import { resolveFolder } from './folders.js';
 import { DEFAULT_TIMEOUT_MS, HerdrError } from './socket.js';
 
@@ -107,7 +108,7 @@ export type HerdrActions = ReturnType<typeof createActions>;
 type Placement = {
   workspaceId: string;
   cwd: string | null;
-  opened?: { paneId: string; tabId: string };
+  opened?: { paneId: string; tabId: string; terminalId: unknown };
 };
 /** A deadline shared by every Herdr call that one request makes. */
 type Budget = {
@@ -129,6 +130,7 @@ export function createActions(
   request: RequestHerdr,
   timing: StartTiming,
   homeDir: string,
+  projects?: ProjectStore,
 ) {
   async function call(
     method: string,
@@ -222,7 +224,15 @@ export function createActions(
     );
     const tabId = nonEmpty((created.tab as RecordValue | undefined)?.tab_id);
     if (!createdId || !paneId || !tabId) throw missingTab();
-    return { workspaceId: createdId, cwd, opened: { paneId, tabId } };
+    return {
+      workspaceId: createdId,
+      cwd,
+      opened: {
+        paneId,
+        tabId,
+        terminalId: (created.root_pane as RecordValue).terminal_id,
+      },
+    };
   }
   /**
    * Where a new tab goes: an open project in its folder; a chosen folder (the
@@ -294,7 +304,11 @@ export function createActions(
     const paneId = nonEmpty((created.root_pane as RecordValue)?.pane_id);
     const tabId = nonEmpty((created.tab as RecordValue)?.tab_id);
     if (!paneId || !tabId) throw missingTab();
-    return { paneId, tabId };
+    return {
+      paneId,
+      tabId,
+      terminalId: (created.root_pane as RecordValue).terminal_id,
+    };
   }
   /**
    * agent.start returns once the launch is queued, before the agent accepts
@@ -384,7 +398,31 @@ export function createActions(
   async function prompt(agent: string, message: string) {
     await call('agent.prompt', { target: target(agent), text: text(message) });
   }
+  async function groupedTab(
+    current: Snapshot,
+    workspaceId: string | null,
+    folder: Awaited<ReturnType<typeof chosenFolder>>,
+    total: Budget,
+    label: string,
+    origin?: Origin | null,
+  ) {
+    if (origin && !projects) badInput('Project groups are unavailable.');
+    const cwd = origin ? projects!.resolve(current, origin, workspaceId) : null;
+    const place = await placement(current, workspaceId, folder, total);
+    if (cwd) place.cwd = cwd;
+    const opened = await openTab(place, label, total);
+    if (origin)
+      await projects!.inherit(
+        () => snapshot(total.within()),
+        origin,
+        opened.paneId,
+        opened.tabId,
+        opened.terminalId,
+      );
+    return { place, ...opened };
+  }
   async function startSession(args: {
+    origin?: Origin | null;
     workspaceId: string | null;
     /** Any folder on this computer, instead of a project. */
     folder?: string | null;
@@ -412,8 +450,14 @@ export function createActions(
       );
     // A new tab leaves every existing pane alone and does not move the
     // desktop view. Never retried: a failure here may still have opened it.
-    const place = await placement(current, workspaceId, folder, total);
-    const { paneId, tabId } = await openTab(place, args.name, total);
+    const { place, paneId, tabId } = await groupedTab(
+      current,
+      workspaceId,
+      folder,
+      total,
+      args.name,
+      args.origin,
+    );
     await waitForShell(paneId, total);
     const failed = (error: unknown) => {
       const known = error instanceof HerdrError;
@@ -482,13 +526,20 @@ export function createActions(
     workspaceId: string | null,
     /** Any folder on this computer, instead of a project. */
     folderInput: string | null = null,
+    origin?: Origin | null,
   ): Promise<StartedTerminal> {
     if (workspaceId !== null) target(workspaceId);
     const total = until(Date.now() + timing.totalMs);
     const folder = await chosenFolder(workspaceId, folderInput);
     const current = await snapshot(total.within());
-    const place = await placement(current, workspaceId, folder, total);
-    const { paneId, tabId } = await openTab(place, 'terminal', total);
+    const { place, paneId, tabId } = await groupedTab(
+      current,
+      workspaceId,
+      folder,
+      total,
+      'terminal',
+      origin,
+    );
     // Read-only: the app types the first command itself, only when ready.
     const ready = (await waitForShell(paneId, total)) === true;
     return { paneId, tabId, workspaceId: place.workspaceId, ready };

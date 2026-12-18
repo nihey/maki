@@ -5,7 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider } from '@/lib/session-context';
 import { c } from '@/components/ui';
 
-// The launch screen is a plain background; leave it without a fade.
+// Keep the pixel crest crisp during the transition into the app.
 SplashScreen.setOptions({ duration: 0, fade: false });
 
 export default function RootLayout() {

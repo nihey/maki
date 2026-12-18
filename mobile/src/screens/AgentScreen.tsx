@@ -1,3 +1,4 @@
+import { PasteImage } from './PasteImage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -36,6 +37,7 @@ import {
   LiveBadge,
   Loading,
   mono,
+  terminal,
   Notice,
   radius,
   s,
@@ -112,6 +114,9 @@ export function AgentScreen({ paneId, raw }: { paneId: string; raw: boolean }) {
   const hasAgent = paneHasAgent(!!snapshot.data, !!agent, raw);
 
   const [source, setSource] = useState<Source>('RECENT');
+  const identity = snapshot.data?.projects?.rows.find(
+    (r) => r.paneId === paneId,
+  )?.identity;
   const [draft, setDraft] = useState(handoff?.draft ?? '');
   // Plain shells start in Run, agents in Prompt; Type never presses Enter.
   const [mode, setMode] = useState<ComposerMode>(() =>
@@ -435,7 +440,7 @@ export function AgentScreen({ paneId, raw }: { paneId: string; raw: boolean }) {
                   selectable
                   style={{
                     color: c.term,
-                    fontFamily: mono,
+                    fontFamily: terminal,
                     fontSize: 12,
                     lineHeight: 19,
                   }}
@@ -494,6 +499,17 @@ export function AgentScreen({ paneId, raw }: { paneId: string; raw: boolean }) {
               gap: 6,
             }}
           >
+            {!!identity && agent && (
+              <PasteImage
+                key={identity}
+                paneId={paneId}
+                identity={identity}
+                disabled={busy || offline || dictation.listening}
+                append={(path) =>
+                  setDraft((old) => old + (old ? ' ' : '') + path + ' ')
+                }
+              />
+            )}
             {keys.map((item) => (
               <Button
                 key={item.key}

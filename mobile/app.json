@@ -1,21 +1,22 @@
 {
   "expo": {
-    "name": "Herd Remote",
-    "slug": "herdr-mobile",
-    "version": "0.9.0",
+    "name": "Maki",
+    "slug": "maki",
+    "version": "0.10.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#171421",
+    "backgroundColor": "#0E1B2C",
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "package": "io.github.nihey.herdremote",
-      "versionCode": 10,
+      "versionCode": 12,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#111B18"
+        "backgroundColor": "#C63C23",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "permissions": ["INTERNET"],
       "blockedPermissions": [
@@ -33,7 +34,12 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      ["expo-camera", { "recordAudioAndroid": false }],
+      [
+        "expo-camera",
+        {
+          "recordAudioAndroid": false
+        }
+      ],
       [
         "expo-build-properties",
         {
@@ -56,9 +62,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#171421",
-          "image": "./assets/splash-blank.png",
-          "imageWidth": 64
+          "backgroundColor": "#0E1B2C",
+          "image": "./assets/adaptive-icon.png",
+          "imageWidth": 200
         }
       ],
       [
@@ -78,6 +84,28 @@
                     "weight": 700
                   }
                 ]
+              },
+              {
+                "fontFamily": "JetBrainsMono",
+                "fontDefinitions": [
+                  {
+                    "path": "./assets/fonts/JetBrainsMono-Medium.ttf",
+                    "weight": 500
+                  },
+                  {
+                    "path": "./assets/fonts/JetBrainsMono-Bold.ttf",
+                    "weight": 700
+                  }
+                ]
+              },
+              {
+                "fontFamily": "PixelifySans",
+                "fontDefinitions": [
+                  {
+                    "path": "./assets/fonts/PixelifySans-Bold.ttf",
+                    "weight": 700
+                  }
+                ]
               }
             ]
           }
@@ -87,13 +115,14 @@
         "react-native-android-widget",
         {
           "fonts": [
-            "./assets/fonts/NotoSansMono-Regular.ttf",
-            "./assets/fonts/NotoSansMono-Bold.ttf"
+            "./assets/fonts/JetBrainsMono-Medium.ttf",
+            "./assets/fonts/JetBrainsMono-Bold.ttf",
+            "./assets/fonts/PixelifySans-Bold.ttf"
           ],
           "widgets": [
             {
               "name": "AgentStatus",
-              "label": "Herd Remote agents",
+              "label": "Maki agents",
               "description": "Agents on your active computer: needing input, working and idle.",
               "minWidth": "110dp",
               "minHeight": "40dp",

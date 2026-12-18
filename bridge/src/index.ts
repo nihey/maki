@@ -1,3 +1,6 @@
+import { dirname, join } from 'node:path';
+import { quotaReader, imageStore } from './extras.js';
+import { loadProjects } from './projects.js';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
@@ -47,7 +50,19 @@ if (process.argv.includes('--pairing')) {
     },
     instructions: COORDINATOR_INSTRUCTIONS,
   });
+  const state = dirname(config.hermesStateFile);
   const app = createBridge({
+    extras: {
+      projects: await loadProjects(
+        state,
+        config.socketPath,
+        process.env.HERDR_MOBILE_PROJECTS,
+      ),
+      limits: process.env.HERDR_MOBILE_QUOTA_SOURCE
+        ? quotaReader(process.env.HERDR_MOBILE_QUOTA_SOURCE)
+        : undefined,
+      images: imageStore(join(state, 'draft-images')),
+    },
     token: config.token,
     request,
     discover: createDiscovery(),
@@ -72,7 +87,7 @@ if (process.argv.includes('--pairing')) {
   });
   server.listen(config.port, config.host, () => {
     console.log(
-      `Herdr Mobile bridge: http://${config.host}:${config.port}/graphql\nPairing token file: ${config.tokenFile}\nShow pairing settings: npm run pairing -w bridge\nHerdr socket: ${config.socketPath}`,
+      `Maki bridge: http://${config.host}:${config.port}/graphql\nPairing token file: ${config.tokenFile}\nShow pairing settings: npm run pairing -w bridge\nHerdr socket: ${config.socketPath}`,
     );
   });
   // Requests and Hermes tool calls in flight (a start takes up to 38 s)

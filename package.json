@@ -1,6 +1,15 @@
 {
-  "name": "herdr-mobile",
-  "version": "0.9.0",
+  "name": "maki",
+  "version": "0.10.1",
+  "description": "Maki is an unofficial Android companion for Herdr. Manage coding agents and terminals by project across your computers over Tailscale.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nihey/maki.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nihey/maki/issues"
+  },
+  "homepage": "https://github.com/nihey/maki#readme",
   "private": true,
   "workspaces": [
     "bridge",

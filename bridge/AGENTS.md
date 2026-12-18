@@ -1,4 +1,8 @@
-# Bridge
+# Maki bridge
+
+The npm workspace is `@maki/bridge` in `bridge/`. Use `bridge/maki.service.example` for new deployments. Retain existing `HERDR_MOBILE_*` variables, local credential files and Herdr server unit names during upgrades.
+
+- `src/projects.ts` scopes atomic pins and assignments by socket and checks tab, pane and terminal identity against a fresh snapshot. A source pane provides cwd and group for a verified new tab. `HERDR_MOBILE_PROJECTS` accepts local JSON rules or a trusted operator module. Never use client-selected file paths. `src/extras.ts` projects only numeric windows and known status from `HERDR_MOBILE_QUOTA_SOURCE`. Only the authenticated AttachImage mutation can exceed the normal body size. Limit PNGs to 3 MiB, 20 MP and 24 private files with one-hour expiry and restart cleanup. Never send a prompt during upload.
 
 - TypeScript strict mode, Node 22+, ESM (`.js` extensions in TS imports).
 - `src/socket.ts`: bounded one-request-per-connection JSON socket transport, unique request IDs, no retries. A socket that is missing or refuses the connection (`ENOENT`/`ECONNREFUSED` before connecting) is `not_running`; every other connection error is `unavailable`.

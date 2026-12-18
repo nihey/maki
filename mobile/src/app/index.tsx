@@ -8,7 +8,7 @@ export default function Home() {
   if (!ready)
     return (
       <Screen>
-        <Loading label="Opening Herd Remote…" />
+        <Loading label="Opening Maki…" />
       </Screen>
     );
   return connection ? (

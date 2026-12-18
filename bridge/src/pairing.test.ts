@@ -65,7 +65,7 @@ describe('pairing QR', () => {
     expect(piped).not.toContain('█');
     const shown = pairingText(config, { tty: true, hostname: 'workstation' });
     expect(shown).toContain('█');
-    expect(shown).toContain('Scan it in Herd Remote with scan code:');
+    expect(shown).toContain('Scan it in Maki with scan code:');
   });
 
   it('skips the QR for an address the phone cannot reach', () => {

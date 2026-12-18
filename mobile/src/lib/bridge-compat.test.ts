@@ -18,6 +18,13 @@ const frozen040 = readFileSync(join(here, 'bridge-0.4.0.graphql'), 'utf8');
 // Only these may fail on a 0.4.0 bridge; the app detects that and asks the
 // user to update instead of breaking agent sessions in projects.
 const needsNewer = [
+  'PROJECT_SESSION',
+  'ASSIGN_PROJECT',
+  'PIN_PROJECT',
+  'GROUP_TERMINAL',
+  'GROUP_AGENT',
+  'BALANCES',
+  'ATTACH_IMAGE',
   'HOME_FOLDER',
   'START_TERMINAL',
   'START_HOME_SESSION',

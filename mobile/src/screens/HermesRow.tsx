@@ -7,7 +7,7 @@ import { HERMES_SUMMARY } from '@/lib/graphql';
 import { summaryLine } from '@/lib/hermes';
 import { isOutdated } from '@/lib/sessions';
 import type { Hermes } from '@/lib/types';
-import { c, mono, Pulse, s, tint } from '@/components/ui';
+import { c, mono, Pulse, s } from '@/components/ui';
 
 type Summary = Pick<
   Hermes,
@@ -49,30 +49,22 @@ export function HermesRow() {
       style={({ pressed }) => [
         s.item,
         {
-          backgroundColor: tint(c.accent, 0.1),
-          borderLeftColor: c.accent,
+          backgroundColor: c.panel,
+          borderLeftColor: c.review,
           opacity: outdated ? 0.6 : 1,
         },
         pressed && s.selected,
       ]}
     >
       <View style={[s.row, { gap: 8 }]}>
-        <Text style={[s.body, { color: c.accent, fontWeight: '700', flex: 1 }]}>
-          ✦ hermes
+        <Text style={[s.body, { color: c.review, fontWeight: '700' }]}>
+          ✦ Hermes
         </Text>
-        {working && <Pulse color={c.amber} />}
+        <Text numberOfLines={1} style={[s.muted, { flex: 1 }]}>
+          {line}
+        </Text>
+        {working && <Pulse color={c.green} />}
       </View>
-      <Text
-        numberOfLines={1}
-        style={{
-          color: c.muted,
-          fontFamily: mono,
-          fontSize: 12,
-          lineHeight: 17,
-        }}
-      >
-        {line}
-      </Text>
       {!outdated && !!summary.data?.modelNote && (
         <Text
           numberOfLines={1}

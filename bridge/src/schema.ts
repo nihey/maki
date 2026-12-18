@@ -1,3 +1,5 @@
+import type { Extras } from './extras.js';
+import type { Origin } from './projects.js';
 import { homedir } from 'node:os';
 import { GraphQLError } from 'graphql';
 import { createSchema } from 'graphql-yoga';
@@ -19,6 +21,7 @@ import {
   type RecordValue,
   type RequestHerdr,
   type StartTiming,
+  type Snapshot,
 } from './actions.js';
 
 export {
@@ -51,8 +54,9 @@ export function buildSchema(
   homeDir: string = homedir(),
   hermes?: Coordinator,
   startHerdr?: StartHerdr,
+  extras: Extras = {},
 ) {
-  const actions = createActions(request, timing, homeDir);
+  const actions = createActions(request, timing, homeDir, extras.projects);
   const hermesError = (error: unknown) =>
     error instanceof CoordinatorError
       ? new GraphQLError(error.message, { extensions: { code: error.code } })
@@ -96,7 +100,30 @@ export function buildSchema(
         kind: String
         status: String!
       }
+      type ProjectRow {
+        paneId: ID!
+        identity: ID
+        project: String!
+        base: String!
+        suggestion: String
+      }
+      type ProjectIndex {
+        pinned: [String!]!
+        rows: [ProjectRow!]!
+      }
+      input ProjectOrigin {
+        paneId: ID
+        identity: ID
+        project: String!
+      }
+      type Balance {
+        provider: String!
+        fiveHour: Float
+        weekly: Float
+        status: String
+      }
       type Session {
+        projects: ProjectIndex
         version: String!
         protocol: Int!
         workspaces: [Workspace!]!
@@ -196,6 +223,7 @@ export function buildSchema(
         self: Boolean!
       }
       type Query {
+        balances: [Balance!]
         discoveredMachines: [DiscoveredMachine!]!
         session: Session!
         agentKinds: [String!]!
@@ -213,6 +241,13 @@ export function buildSchema(
         ): Output!
       }
       type Mutation {
+        assignProject(
+          paneId: ID!
+          identity: ID!
+          project: String
+        ): ActionResult!
+        pinProject(project: String!, remove: Boolean!): ActionResult!
+        attachImage(paneId: ID!, identity: ID!, image: String!): String!
         "Starts the Herdr server when it is not running, e.g. after a crash. Never stops or restarts it."
         startHerdr: HerdrStart!
         prompt(target: ID!, text: String!): ActionResult!
@@ -225,13 +260,18 @@ export function buildSchema(
         startAgent(paneId: ID!, name: String!, kind: String!): ActionResult!
         "Without a workspace or folder, starts in the home workspace. A folder opens in the project open there, else in a new workspace."
         startSession(
+          origin: ProjectOrigin
           workspaceId: ID
           folder: String
           kind: String!
           name: String!
         ): StartedSession!
         "A plain shell in a new tab. Without a workspace or folder, in the home workspace; a folder works as in startSession."
-        startTerminal(workspaceId: ID, folder: String): StartedTerminal!
+        startTerminal(
+          workspaceId: ID
+          folder: String
+          origin: ProjectOrigin
+        ): StartedTerminal!
         "One message to Hermes; refused while it is still answering. Never retried."
         hermesSend(text: String!): ActionResult!
         hermesStop: ActionResult!
@@ -240,7 +280,18 @@ export function buildSchema(
       }
     `,
     resolvers: {
+      Session: {
+        projects: (snapshot: Snapshot) => {
+          // A malformed preferences file must never hide live terminals.
+          try {
+            return extras.projects?.index(snapshot) ?? null;
+          } catch {
+            return null;
+          }
+        },
+      },
       Query: {
+        balances: () => extras.limits?.() ?? null,
         discoveredMachines: async () => {
           if (!discover)
             throw new GraphQLError(
@@ -310,6 +361,51 @@ export function buildSchema(
         }),
       },
       Mutation: {
+        assignProject: async (
+          _: unknown,
+          args: { paneId: string; identity: string; project?: string | null },
+        ) => {
+          if (!extras.projects)
+            return badInput('Project groups are unavailable.');
+          extras.projects.assign(
+            await actions.snapshot(),
+            target(args.paneId),
+            args.identity,
+            args.project ?? null,
+          );
+          return { ok: true };
+        },
+        pinProject: async (
+          _: unknown,
+          args: { project: string; remove: boolean },
+        ) => {
+          if (!extras.projects)
+            return badInput('Project groups are unavailable.');
+          extras.projects.pin(
+            await actions.snapshot(),
+            args.project,
+            args.remove,
+          );
+          return { ok: true };
+        },
+        attachImage: async (
+          _: unknown,
+          args: { paneId: string; identity: string; image: string },
+        ) => {
+          if (!extras.images || !extras.projects)
+            return badInput('Image paste is unavailable.');
+          const current = await actions.snapshot();
+          if (
+            !current.agents?.some((p) => p.pane_id === args.paneId) ||
+            !extras.projects
+              .index(current)
+              .rows.some(
+                (r) => r.paneId === args.paneId && r.identity === args.identity,
+              )
+          )
+            return badInput('This agent changed. Reopen its terminal.');
+          return extras.images(args.image);
+        },
         startHerdr: async () => {
           if (!startHerdr)
             throw new GraphQLError(
@@ -381,6 +477,7 @@ export function buildSchema(
         startSession: async (
           _: unknown,
           args: {
+            origin?: Origin | null;
             workspaceId?: string | null;
             folder?: string | null;
             name: string;
@@ -388,6 +485,7 @@ export function buildSchema(
           },
         ) =>
           actions.startSession({
+            origin: args.origin,
             workspaceId: args.workspaceId ?? null,
             folder: args.folder ?? null,
             name: args.name,
@@ -395,9 +493,17 @@ export function buildSchema(
           }),
         startTerminal: async (
           _: unknown,
-          args: { workspaceId?: string | null; folder?: string | null },
+          args: {
+            workspaceId?: string | null;
+            folder?: string | null;
+            origin?: Origin | null;
+          },
         ) =>
-          actions.startTerminal(args.workspaceId ?? null, args.folder ?? null),
+          actions.startTerminal(
+            args.workspaceId ?? null,
+            args.folder ?? null,
+            args.origin,
+          ),
         hermesSend: (_: unknown, args: { text: string }) => {
           if (!args.text.trim() || Buffer.byteLength(args.text) > 16 * 1024)
             badInput('Enter a message shorter than 16 KiB.');

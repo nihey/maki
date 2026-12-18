@@ -99,7 +99,7 @@ export function useDictation({
           await ExpoSpeechRecognitionModule.requestMicrophonePermissionsAsync();
         if (!permission.granted) {
           onError(
-            'Herd Remote needs microphone access to dictate. Allow it in Android Settings › Apps › Herd Remote › Permissions.',
+            'Maki needs microphone access to dictate. Allow it in Android Settings › Apps › Maki › Permissions.',
           );
           return;
         }

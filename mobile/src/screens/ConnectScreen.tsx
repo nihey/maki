@@ -1,5 +1,12 @@
+import brand from '../../assets/maki-night.png';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, Text, View } from 'react-native';
+import {
+  Image,
+  KeyboardAvoidingView,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 import { ArrowRight, LockKeyhole, ScanQrCode } from 'lucide-react-native';
 import { useSession } from '@/lib/session-context';
 import { pairingError } from '@/lib/errors';
@@ -79,19 +86,22 @@ export function ConnectScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[s.page, { flexGrow: 1, paddingTop: 28 }]}
+          contentContainerStyle={[s.page, { flexGrow: 1, paddingTop: 12 }]}
         >
-          <View style={{ gap: 4, marginBottom: 8 }}>
-            <Text style={s.eyebrow}>unofficial herdr companion</Text>
-            <Text style={s.title}>herd remote</Text>
-          </View>
+          <Image
+            source={brand}
+            accessibilityLabel="Maki. One quiet view of your fleet."
+            resizeMode="contain"
+            style={{ width: '100%', height: undefined, aspectRatio: 2.4 }}
+          />
+          <Text style={s.title}>Pair a computer</Text>
           <Text style={[s.body, { color: c.muted }]}>
-            Your Herdr agents and terminals, from your phone. Connects to the
-            bridge on your computer through your private tailnet.
+            Maki is an unofficial Herdr companion. Connect to your computer’s
+            bridge over Tailscale to manage agents and terminals.
           </Text>
           {canScan() && !busy && (
             <Button
-              title="scan code"
+              title="Scan code"
               variant="secondary"
               accessibilityLabel="Scan the pairing code from your computer"
               icon={<ScanQrCode size={16} color={c.text} />}
@@ -99,7 +109,7 @@ export function ConnectScreen() {
             />
           )}
           <Field
-            label="bridge address"
+            label="Bridge address"
             accessibilityLabel="Bridge address"
             placeholder="http://100.x.x.x:8787"
             keyboardType="url"
@@ -125,9 +135,9 @@ export function ConnectScreen() {
             </>
           )}
           <Field
-            label="pairing token"
+            label="Pairing token"
             accessibilityLabel="Pairing token"
-            placeholder="paste the token from your computer"
+            placeholder="Paste pairing token"
             value={token}
             onChangeText={setToken}
             secureTextEntry
@@ -136,7 +146,7 @@ export function ConnectScreen() {
           />
           {!!error && <Notice message={error} danger />}
           <Button
-            title="connect"
+            title="Connect"
             accessibilityLabel="Connect to Herdr"
             onPress={() => void submit({ url, token })}
             busy={busy}
@@ -153,18 +163,16 @@ export function ConnectScreen() {
           )}
           <View style={{ flex: 1, minHeight: 12 }} />
           <View style={[s.card, { backgroundColor: 'transparent' }]}>
-            <Text style={[s.body, { fontWeight: '700' }]}>
-              same tailnet. anywhere.
-            </Text>
+            <Text style={s.heading}>On your computer</Text>
             <Text style={s.muted}>
-              Turn on Tailscale on your phone and computer. Run the Herd Remote
-              bridge on your computer, then scan the code that npm run pairing
-              -w bridge prints, or enter its address and pairing token above.
+              Turn on Tailscale on your phone and computer. Run the Maki bridge
+              on your computer, then scan the code that npm run pairing -w
+              bridge prints, or enter its address and pairing token above.
             </Text>
             <View style={s.row}>
               <LockKeyhole size={13} color={c.dim} />
               <Text style={[s.eyebrow, { flex: 1 }]}>
-                your token stays in this device’s secure storage.
+                Your token stays in this device’s secure storage.
               </Text>
             </View>
           </View>

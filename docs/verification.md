@@ -1,4 +1,24 @@
-# Verification — October 15, 2026
+# Verification
+
+## Maki 0.10.1 • Pixel Crest Night
+
+| Pairing                                  | Projects                                               | Remaining limits                                       |
+| ---------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
+| ![Maki pairing](images/maki-connect.png) | ![Projects and agent states](images/maki-projects.png) | ![Five-hour and weekly limits](images/maki-limits.png) |
+
+These Android 14 emulator screenshots use fictional projects and a loopback fixture. Older screenshots below show previous versions of the app.
+
+- Installed build 12 over the 0.10.0 review APK. The test machine stayed paired. Verified the same signing certificate, package ID, permissions and CPU targets (arm64-v8a and x86_64).
+- Checked All, Running, the remaining limits for three providers, switching between Projects, Agents and Machines, and the New and per-project session choosers. The test bridge supplied read-only examples.
+- Pinned Maki agents to the emulator home screen. The widget showed the Maki logo, active machine, counts and agent rows. Checked the unpaired and paired layouts at approximately 327 and 393 dp wide.
+
+## Projects on Android — December 18, 2026
+
+- Tested the 0.10.0 review build on a disposable Android 14 emulator. Two local fixture bridges deliberately reused pane IDs. All showed seven tasks, Needs you showed two and Running showed two. Disconnecting one fixture removed its tasks from the live counts. Reconnecting restored them.
+- Moved a tab between groups, folded all groups, pinned an empty heading, opened its folder chooser and confirmed removal. A separate disposable Herdr 0.9.5 session verified reclassification followed by creation of a terminal in the same group and directory.
+- Checked the limits panel using fictional readings. A simulated clipboard image over 128 KiB exposed Android's wrapped Base64. After normalization the PNG reached the selected bridge with mode 0600 and only the path was added to the draft. No prompt was sent.
+- Verified fallback against an older bridge and tested a local upgrade with two saved profiles. The APK contains arm64-v8a and x86_64 code. Its certificate and requested permissions match the preceding locally signed release.
+- No real account balances, terminal content, pairing codes or device addresses are used in the fixtures.
 
 ## Choosing the machine — December 1, 2026
 

@@ -121,7 +121,7 @@ function Bubble({
           </Text>
         ) : live ? (
           <View style={[s.row, { gap: 6, minHeight: 19 }]}>
-            <Pulse color={c.amber} />
+            <Pulse color={c.green} />
             <Text style={s.muted}>working…</Text>
           </View>
         ) : (

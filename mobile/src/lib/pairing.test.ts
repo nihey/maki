@@ -165,7 +165,7 @@ describe('reading a scanned pairing code', () => {
     );
   });
 
-  it('rejects anything that is not a Herd Remote code', () => {
+  it('rejects anything that is not a Maki code', () => {
     for (const text of [
       'http://example.com',
       '{',

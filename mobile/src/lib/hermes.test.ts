@@ -83,7 +83,7 @@ describe('Hermes chat helpers', () => {
     const url = reportUrl(reply, REPORT_ADDRESS);
     expect(url.startsWith(`mailto:${REPORT_ADDRESS}?`)).toBe(true);
     const params = new URLSearchParams(url.slice(url.indexOf('?') + 1));
-    expect(params.get('subject')).toBe('Herd Remote: report a Hermes reply');
+    expect(params.get('subject')).toBe('Maki: report a Hermes reply');
     const body = params.get('body') ?? '';
     expect(body).toContain('z'.repeat(2000));
     expect(body).not.toContain('z'.repeat(2001));

@@ -11,6 +11,7 @@ import {
 import { ApolloProvider } from '@apollo/client/react';
 import * as SecureStore from 'expo-secure-store';
 import { createClient } from './graphql';
+import type { View } from './projects';
 import type { Connection } from './connection';
 import { pairMachine } from './pairing';
 import {
@@ -21,7 +22,25 @@ import {
 import { refreshAgentWidget } from '@/widget/update';
 
 type Client = ReturnType<typeof createClient>;
+// Navigation may replace Home on Android Back. Only the view choices
+// survive that transition, never a search, task, terminal or connection.
+type ProjectView = {
+  fleet: boolean;
+  filter: View;
+  compact: boolean;
+  limits: boolean;
+  grouped: boolean;
+};
+const defaultView: ProjectView = {
+  fleet: false,
+  filter: 'all',
+  compact: false,
+  limits: false,
+  grouped: true,
+};
 type Context = {
+  projectView: ProjectView;
+  updateView: (patch: Partial<ProjectView>) => void;
   ready: boolean;
   busy: boolean;
   storageError: string | null;
@@ -57,6 +76,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     machines: [],
     activeId: null,
   });
+  const [projectView, setView] = useState(defaultView);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
@@ -124,6 +144,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const next = await operation();
       currentClient.current?.stop();
       setState(next);
+      if (!next.machines.length) setView(defaultView);
       setStorageError(null);
     } finally {
       writing.current = false;
@@ -136,6 +157,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     url,
   }));
   const value: Context = {
+    projectView,
+    updateView: (patch) => setView((previous) => ({ ...previous, ...patch })),
     ready,
     busy,
     storageError,

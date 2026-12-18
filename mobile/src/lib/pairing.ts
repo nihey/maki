@@ -30,7 +30,7 @@ export async function pairMachine(
 }
 
 export const NOT_A_CODE =
-  "That isn't a Herd Remote pairing code. Run npm run pairing -w bridge on the computer.";
+  "That isn't a Maki pairing code. Run npm run pairing -w bridge on the computer.";
 /** Also shown while Play services is still getting the scanner ready. */
 export const SCAN_UNAVAILABLE =
   'Could not open the code scanner. Google Play services may still be getting it ready: try again in a minute, or type the address and token.';

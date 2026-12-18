@@ -1,5 +1,12 @@
+import type { Extras } from './extras.js';
 import { timingSafeEqual } from 'node:crypto';
-import { GraphQLError, NoSchemaIntrospectionCustomRule, visit } from 'graphql';
+import {
+  GraphQLError,
+  NoSchemaIntrospectionCustomRule,
+  visit,
+  parse,
+  Kind,
+} from 'graphql';
 import { createYoga, maskError, type Plugin } from 'graphql-yoga';
 import { buildSchema, type RequestHerdr, type StartTiming } from './schema.js';
 import type { DiscoveredMachine } from './discovery.js';
@@ -7,6 +14,30 @@ import type { Coordinator } from './hermes/coordinator.js';
 import type { StartHerdr } from './launch.js';
 
 const MAX_BODY_BYTES = 128 * 1024;
+// Only the PNG variable in the single upload mutation can exceed 128 KiB.
+function isImageUpload(query: string) {
+  const doc = parse(query, { maxTokens: 100 });
+  const op = doc.definitions[0];
+  if (
+    doc.definitions.length !== 1 ||
+    op?.kind !== Kind.OPERATION_DEFINITION ||
+    op.name?.value !== 'AttachImage' ||
+    op.operation !== 'mutation'
+  )
+    return false;
+  const fields = op.selectionSet.selections;
+  const field = fields[0];
+  if (
+    fields.length !== 1 ||
+    field?.kind !== Kind.FIELD ||
+    field.name.value !== 'attachImage'
+  )
+    return false;
+  const image = field.arguments?.find(
+    (arg) => arg.name.value === 'image',
+  )?.value;
+  return image?.kind === Kind.VARIABLE && image.name.value === 'image';
+}
 function authenticated(header: string | null, token: string) {
   const candidate = Buffer.from(header ?? '');
   const expected = Buffer.from(`Bearer ${token}`);
@@ -45,6 +76,7 @@ export function describeUnexpected(error: unknown) {
 
 export function createBridge(options: {
   token: string;
+  extras?: Extras;
   request: RequestHerdr;
   discover?: () => Promise<DiscoveredMachine[]>;
   startTiming?: StartTiming;
@@ -90,6 +122,7 @@ export function createBridge(options: {
       options.homeDir,
       options.hermes,
       options.startHerdr,
+      options.extras,
     ),
     graphqlEndpoint: '/graphql',
     graphiql: false,
@@ -116,7 +149,11 @@ export function createBridge(options: {
       return jsonError(405, 'Use POST for GraphQL operations.');
     if (!request.headers.get('content-type')?.startsWith('application/json'))
       return jsonError(415, 'Use application/json.');
-    if (Number(request.headers.get('content-length')) > MAX_BODY_BYTES)
+    const imageRequest =
+      request.headers.get('x-herd-upload') === 'image' &&
+      !!options.extras?.images;
+    const limit = MAX_BODY_BYTES + (imageRequest ? 4 * 1024 * 1024 : 0);
+    if (Number(request.headers.get('content-length')) > limit)
       return jsonError(413, 'Request is too large.');
     const reader = request.body?.getReader();
     const chunks: Uint8Array[] = [];
@@ -127,7 +164,7 @@ export function createBridge(options: {
           const { done, value } = await reader.read();
           if (done) break;
           size += value.length;
-          if (size > MAX_BODY_BYTES) {
+          if (size > limit) {
             await reader.cancel();
             return jsonError(413, 'Request is too large.');
           }
@@ -139,7 +176,17 @@ export function createBridge(options: {
     }
     const body = Buffer.concat(chunks).toString('utf8');
     try {
-      const parsed: unknown = JSON.parse(body);
+      const parsed = JSON.parse(body);
+      if (
+        size > MAX_BODY_BYTES &&
+        (parsed?.operationName !== 'AttachImage' ||
+          typeof parsed.variables?.image !== 'string' ||
+          size - parsed.variables.image.length > MAX_BODY_BYTES ||
+          typeof parsed.query !== 'string' ||
+          parsed.query.length > 1024 ||
+          !isImageUpload(parsed.query))
+      )
+        return jsonError(413, 'Request is too large.');
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
         return jsonError(400, 'Send one GraphQL operation.');
     } catch {

@@ -257,7 +257,7 @@ export function MachinesScreen() {
         </View>
         <Text style={s.muted}>
           {activeMachine
-            ? `Find devices visible to ${activeMachine.name}. Each computer needs its own Herdr Mobile bridge and pairing token.`
+            ? `Find devices visible to ${activeMachine.name}. Each computer needs its own Maki bridge and pairing token.`
             : 'Discovery is available after you pair with a computer running the bridge.'}
         </Text>
         <Button

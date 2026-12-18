@@ -3,9 +3,11 @@
 'use no memo';
 import {
   FlexWidget,
+  ImageWidget,
   TextWidget,
   type ColorProp,
 } from 'react-native-android-widget';
+import brand from '../../assets/maki.png';
 import { c, tint, toneColor } from '@/components/ui';
 import {
   agentLink,
@@ -19,12 +21,12 @@ import {
 } from '@/lib/widget';
 
 // The widget library loads fonts by file name from assets/fonts (app.json).
-const REGULAR = 'NotoSansMono-Regular';
-const BOLD = 'NotoSansMono-Bold';
+const REGULAR = 'JetBrainsMono-Medium';
+const BOLD = 'JetBrainsMono-Bold';
 const color = (value: string) => value as ColorProp;
 const GROUPS: { group: Group; glyph: string; label: string; tone: string }[] = [
   { group: 'input', glyph: '●', label: 'input', tone: c.red },
-  { group: 'working', glyph: '◐', label: 'working', tone: c.amber },
+  { group: 'working', glyph: '◐', label: 'working', tone: c.green },
   { group: 'idle', glyph: '○', label: 'idle', tone: c.dim },
 ];
 
@@ -52,15 +54,16 @@ export function AgentsWidget({ state, width, height, fontScale = 1 }: Props) {
         height: 'match_parent',
         width: 'match_parent',
         flexDirection: 'column',
-        backgroundColor: color(c.bg),
-        borderRadius: 16,
+        backgroundColor: color(c.widget),
+        borderRadius: 6,
         borderWidth: 1,
-        borderColor: color(c.line),
+        borderColor: color(c.frame),
         padding: SIZES.padding,
       }}
     >
       <Header
         state={state}
+        showBrand={width / scale >= 280 && layout.mode !== 'line'}
         counts={layout.mode === 'line' ? snapshot : null}
         scale={scale}
       />
@@ -97,7 +100,7 @@ export function AgentsWidget({ state, width, height, fontScale = 1 }: Props) {
             <TextWidget
               text={`+${layout.more} more`}
               clickAction="OPEN_APP"
-              accessibilityLabel={`Open Herd Remote, ${layout.more} more agents`}
+              accessibilityLabel={`Open Maki, ${layout.more} more agents`}
               style={{
                 fontFamily: REGULAR,
                 fontSize: 11,
@@ -126,11 +129,13 @@ export function AgentsWidget({ state, width, height, fontScale = 1 }: Props) {
 }
 
 function Header({
+  showBrand,
   state,
   counts,
   scale,
 }: {
   state: WidgetState;
+  showBrand: boolean;
   /** Inline counts, for a widget one cell tall. */
   counts: Snapshot | null;
   scale: number;
@@ -161,7 +166,7 @@ function Header({
     >
       <FlexWidget
         clickAction="OPEN_APP"
-        accessibilityLabel="Open Herd Remote"
+        accessibilityLabel="Open Maki"
         style={{
           flex: 1,
           height: 'match_parent',
@@ -169,6 +174,14 @@ function Header({
           alignItems: 'center',
         }}
       >
+        {showBrand && (
+          <ImageWidget
+            image={brand}
+            imageWidth={61}
+            imageHeight={18}
+            style={{ marginRight: 10 }}
+          />
+        )}
         <TextWidget
           text={connected ? '●' : '○'}
           style={{
@@ -181,7 +194,7 @@ function Header({
           }}
         />
         <TextWidget
-          text={machine ? machine.machine.name : 'herd remote'}
+          text={machine ? machine.machine.name : showBrand ? 'Agents' : 'Maki'}
           maxLines={1}
           truncate="END"
           style={{ fontFamily: BOLD, fontSize: 12, color: color(c.text) }}
@@ -252,7 +265,7 @@ function Counters({
   return (
     <FlexWidget
       clickAction="OPEN_APP"
-      accessibilityLabel={`Open Herd Remote: ${snapshot.counts.input} need input, ${snapshot.counts.working} working, ${snapshot.counts.idle} idle`}
+      accessibilityLabel={`Open Maki: ${snapshot.counts.input} need input, ${snapshot.counts.working} working, ${snapshot.counts.idle} idle`}
       style={{
         width: 'match_parent',
         height: SIZES.counters * scale,
@@ -270,7 +283,7 @@ function Counters({
             flexDirection: 'column',
             justifyContent: 'center',
             backgroundColor: color(c.panel),
-            borderRadius: 4,
+            borderRadius: 0,
             paddingHorizontal: 8,
           }}
         >
@@ -286,8 +299,8 @@ function Counters({
           <TextWidget
             text={String(snapshot.counts[group])}
             style={{
-              fontFamily: BOLD,
-              fontSize: 16,
+              fontFamily: 'PixelifySans-Bold',
+              fontSize: 18,
               color: color(stale ? c.muted : c.text),
             }}
           />
@@ -360,11 +373,11 @@ function AgentRow({
 function Message({ state }: { state: WidgetState }) {
   const [title, hint] =
     state.kind === 'unpaired'
-      ? ['pair a computer', 'open herd remote to pair one']
+      ? ['pair a computer', 'open Maki to pair one']
       : state.kind === 'unreadable'
-        ? ['open herd remote', 'saved machines could not be read']
+        ? ['open Maki', 'saved machines could not be read']
         : state.problem === 'rejected'
-          ? ['pairing token rejected', 'open herd remote to pair again']
+          ? ['pairing token rejected', 'open Maki to pair again']
           : state.problem
             ? [
                 `can't reach ${state.machine.name}`,
@@ -374,7 +387,7 @@ function Message({ state }: { state: WidgetState }) {
   return (
     <FlexWidget
       clickAction="OPEN_APP"
-      accessibilityLabel={`${title}. Open Herd Remote`}
+      accessibilityLabel={`${title}. Open Maki`}
       style={{
         width: 'match_parent',
         flex: 1,

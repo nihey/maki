@@ -41,6 +41,6 @@ export function summaryLine(
 export function reportUrl(text: string, address: string) {
   const body = `Hermes reply:\n\n${text.slice(0, REPORT_CHARS)}\n\nWhat was wrong:\n`;
   return `mailto:${address}?subject=${encodeURIComponent(
-    'Herd Remote: report a Hermes reply',
+    'Maki: report a Hermes reply',
   )}&body=${encodeURIComponent(body)}`;
 }

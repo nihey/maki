@@ -9,7 +9,7 @@ import { Button, c, mono, Notice, s, Sheet } from '@/components/ui';
 
 const TONES = {
   input: c.red,
-  working: c.amber,
+  working: c.green,
   online: c.green,
   down: c.dim,
   checking: c.muted,

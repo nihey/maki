@@ -78,8 +78,10 @@ export const HOME = '~home';
 export const FOLDER = '~folder';
 
 /** Open projects to offer; the home workspace is the Home folder entry. */
-export function listedProjects(projects: Project[]) {
-  return projects.filter((project) => project.label !== HOME_LABEL);
+export function listedProjects(projects: Project[], includeId?: string | null) {
+  return projects.filter(
+    (project) => project.label !== HOME_LABEL || project.id === includeId,
+  );
 }
 
 /** A folder's last part (`/` for the root), as Herdr names its workspace. */
@@ -123,7 +125,7 @@ export function projectAt(projects: Project[], path: string) {
 }
 
 export const OUTDATED_BRIDGE =
-  'This bridge is too old for this. On your computer, rebuild and restart the Herd Remote bridge, then try again.';
+  'This bridge is too old for this. On your computer, rebuild and restart the Maki bridge, then try again.';
 
 /** Validation errors from a bridge that predates a field or argument. */
 const OUTDATED =
