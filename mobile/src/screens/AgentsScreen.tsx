@@ -1,7 +1,6 @@
 import brand from '../../assets/maki.png';
 import { useState } from 'react';
 import {
-  Platform,
   Image,
   Linking,
   Pressable,
@@ -53,7 +52,6 @@ import { openStarted } from '@/lib/start';
 import { SwitchMachineSheet } from './MachinePicker';
 import { HermesRow } from './HermesRow';
 import { HerdrDown, useHerdrStart } from './HerdrDown';
-import { pinAgentWidget } from '@/widget/update';
 
 type StatusFilter = 'working' | 'blocked' | null;
 
@@ -88,7 +86,6 @@ export function AgentsScreen() {
   const [forgetError, setForgetError] = useState('');
   // Forgetting asks first, as removing a machine does.
   const [confirmForget, setConfirmForget] = useState(false);
-  const [widgetHint, setWidgetHint] = useState('');
   const [startPane, setStartPane] = useState<Pane | null>(null);
   const matches = (workspaceId: string, content: string) =>
     (!workspace || workspace === workspaceId) &&
@@ -673,7 +670,6 @@ export function AgentsScreen() {
         title="your connection"
         onClose={() => {
           setSettings(false);
-          setWidgetHint('');
           setConfirmForget(false);
           setForgetError('');
         }}
@@ -702,24 +698,14 @@ export function AgentsScreen() {
             ).catch(() => {})
           }
         />
-        {!demo && Platform.OS === 'android' && (
-          <>
-            <Button
-              title="add home screen widget"
-              variant="secondary"
-              onPress={() => {
-                void pinAgentWidget().then((shown) => {
-                  if (shown) setSettings(false);
-                  else
-                    setWidgetHint(
-                      'Your launcher cannot add it from here. Long-press your home screen, tap Widgets, then find Maki.',
-                    );
-                });
-              }}
-            />
-            {!!widgetHint && <Notice message={widgetHint} />}
-          </>
-        )}
+        <Button
+          title="Widgets & alerts"
+          variant="secondary"
+          onPress={() => {
+            setSettings(false);
+            router.push('/widgets');
+          }}
+        />
         {!!forgetError && <Notice message={forgetError} danger />}
         {demo ? (
           <Button

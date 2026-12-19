@@ -18,6 +18,9 @@ import {
   type WidgetSession,
   type WidgetState,
 } from '@/lib/widget';
+import { observeAlerts, resetAlerts } from '@/lib/alerts';
+import { widgetKinds, type WidgetKind } from '@/lib/home';
+import { publishTimeline } from './timeline';
 import { AgentsWidget } from './AgentsWidget';
 
 // Read-only: the widget never migrates or writes saved machines.
@@ -29,6 +32,7 @@ let reading: Promise<WidgetState> | null = null;
 
 const draw = (state: WidgetState, info: WidgetInfo) => (
   <AgentsWidget
+    kind={widgetKinds.find((k) => k === info.widgetName)}
     state={state}
     width={info.width}
     height={info.height}
@@ -135,6 +139,8 @@ export const widgetTaskHandler: WidgetTaskHandler = async ({
   if (now.kind !== 'machine') return;
   const result = await readShared();
   if (!(await stillActive(result))) return;
+  if (result.kind === 'machine' && result.snapshot && !result.problem)
+    watch(result.machine, result.snapshot);
   // The app's next poll redraws even when its agents look unchanged, so an
   // offline state drawn here never outlasts a working connection.
   pushed.key = '';
@@ -142,10 +148,36 @@ export const widgetTaskHandler: WidgetTaskHandler = async ({
 };
 
 function redraw(state: WidgetState) {
-  return requestWidgetUpdate({
-    widgetName: WIDGET_NAME,
-    renderWidget: (info) => draw(state, info),
+  return Promise.all(
+    widgetKinds.map((widgetName) =>
+      requestWidgetUpdate({
+        widgetName,
+        renderWidget: (info) => draw(state, info),
+      }),
+    ),
+  );
+}
+
+function watch(machine: WidgetMachine, snapshot: Snapshot) {
+  observeAlerts(machine.id, snapshot, async () => {
+    const active = await activeMachine();
+    return typeof active !== 'string' && active.id === machine.id;
   });
+}
+
+export function widgetUnavailable(machine: WidgetMachine) {
+  const key = 'offline:' + machine.id;
+  if (pushed.key === key) return;
+  pushed.key = key;
+  if (Platform.OS === 'ios') publishTimeline(machine);
+  if (Platform.OS === 'android')
+    void redraw({
+      kind: 'machine',
+      machine,
+      snapshot: last.get(machine.id) ?? null,
+      refreshing: false,
+      problem: 'offline',
+    }).catch(() => {});
 }
 
 /**
@@ -156,13 +188,15 @@ export function syncAgentWidget(
   machine: WidgetMachine,
   session: WidgetSession,
 ) {
-  if (Platform.OS !== 'android') return;
   const now = Date.now();
   const snapshot = snapshotOf(session, now);
+  // Newly enabled alerts need a baseline even when the widget has not changed.
+  watch(machine, snapshot);
   const key = JSON.stringify([machine, snapshot.rows]);
   if (key === pushed.key && now - pushed.at < 60000) return;
   pushed.key = key;
   pushed.at = now;
+  if (Platform.OS === 'ios') return publishTimeline(machine, snapshot);
   last.set(machine.id, snapshot);
   redraw({
     kind: 'machine',
@@ -178,11 +212,13 @@ export function syncAgentWidget(
  * with a read that may have started before the change.
  */
 export function refreshAgentWidget() {
-  if (Platform.OS !== 'android') return;
   pushed.key = '';
-  void getWidgetInfo(WIDGET_NAME)
+  last.clear();
+  resetAlerts();
+  if (Platform.OS === 'ios') return publishTimeline();
+  void Promise.all(widgetKinds.map((name) => getWidgetInfo(name)))
     .then(async (widgets) => {
-      if (!widgets.length) return;
+      if (!widgets.some((list) => list.length)) return;
       const state = await read();
       if (await stillActive(state)) await redraw(state);
     })
@@ -193,10 +229,10 @@ export function refreshAgentWidget() {
  * Asks the launcher to add the widget. False when it can't pin widgets; true
  * means the launcher showed its prompt, not that the user accepted.
  */
-export async function pinAgentWidget() {
+export async function pinAgentWidget(widgetName: WidgetKind = WIDGET_NAME) {
   if (Platform.OS !== 'android') return false;
   try {
-    return await requestPinWidget({ widgetName: WIDGET_NAME });
+    return await requestPinWidget({ widgetName });
   } catch {
     return false;
   }

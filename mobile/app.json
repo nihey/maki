@@ -9,7 +9,7 @@
     "backgroundColor": "#0E1B2C",
     "ios": {
       "bundleIdentifier": "org.nihey.maki",
-      "buildNumber": "2",
+      "buildNumber": "3",
       "supportsTablet": false,
       "icon": "./assets/icon-ios.png",
       "infoPlist": {
@@ -43,7 +43,7 @@
     },
     "android": {
       "package": "io.github.nihey.herdremote",
-      "versionCode": 13,
+      "versionCode": 14,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#C63C23",
@@ -52,7 +52,8 @@
       "permissions": [
         "INTERNET",
         "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.POST_NOTIFICATIONS"
       ],
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
@@ -67,6 +68,7 @@
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
+      "./plugins/withLocalAlerts.cjs",
       "expo-router",
       "expo-secure-store",
       [
@@ -178,6 +180,80 @@
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 1800000,
               "previewImage": "./assets/widget-preview.png"
+            },
+            {
+              "name": "AgentInbox",
+              "label": "Needs you",
+              "description": "Agents waiting for your input on the active computer.",
+              "minWidth": "160dp",
+              "minHeight": "78dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/AgentInbox.png"
+            },
+            {
+              "name": "AgentRunning",
+              "label": "Running",
+              "description": "Agents working on the active computer.",
+              "minWidth": "160dp",
+              "minHeight": "78dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/AgentRunning.png"
+            }
+          ]
+        }
+      ],
+      "expo-notifications",
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.org.nihey.maki",
+          "bundleIdentifier": "org.nihey.maki.widgets",
+          "enablePushNotifications": false,
+          "widgets": [
+            {
+              "name": "AgentStatus",
+              "displayName": "Maki agents",
+              "description": "Counts and recent agent activity on your active computer.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge"
+                ],
+                "contentMarginsDisabled": true
+              }
+            },
+            {
+              "name": "AgentInbox",
+              "displayName": "Needs you",
+              "description": "Agents waiting for your input on the active computer.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge"
+                ],
+                "contentMarginsDisabled": true
+              }
+            },
+            {
+              "name": "AgentRunning",
+              "displayName": "Running",
+              "description": "Agents working on the active computer.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge"
+                ],
+                "contentMarginsDisabled": true
+              }
             }
           ]
         }

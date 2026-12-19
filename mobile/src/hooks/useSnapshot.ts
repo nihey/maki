@@ -1,8 +1,8 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { PROJECT_SESSION, SESSION, type createClient } from '@/lib/graphql';
 import { useSession } from '@/lib/session-context';
 import type { Session } from '@/lib/types';
-import { syncAgentWidget } from '@/widget/update';
+import { syncAgentWidget, widgetUnavailable } from '@/widget/update';
 import { usePoll } from './usePoll';
 
 import { isOutdated } from '@/lib/sessions';
@@ -32,11 +32,16 @@ export function useSnapshot() {
   const machineName = activeMachine?.name;
   const load = useCallback(async () => {
     if (!client) throw new Error('Connect to Herdr first.');
-    const session = await readProjects(client);
-    // The home screen widget follows the app's polls at no extra cost.
-    if (!demo && machineId && machineName)
-      syncAgentWidget({ id: machineId, name: machineName }, session);
-    return session;
-  }, [client, machineId, machineName, demo]);
-  return usePoll(load, 3000);
+    return readProjects(client);
+  }, [client]);
+  const poll = usePoll(load, 3000);
+  // Only publish results accepted by the active poll. A late response from
+  // another machine or a demo must not change real widgets or notifications.
+  useEffect(() => {
+    if (demo || !machineId || !machineName) return;
+    const machine = { id: machineId, name: machineName };
+    if (poll.error) widgetUnavailable(machine);
+    else if (poll.data) syncAgentWidget(machine, poll.data);
+  }, [demo, machineId, machineName, poll.data, poll.error]);
+  return poll;
 }

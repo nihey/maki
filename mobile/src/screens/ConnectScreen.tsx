@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import brand from '../../assets/maki-night.png';
 import { useRef, useState } from 'react';
 import {
@@ -105,6 +106,13 @@ export function ConnectScreen() {
               title="Try offline demo"
               variant="secondary"
               onPress={startDemo}
+            />
+          )}
+          {!busy && (
+            <Button
+              title="Widgets & alerts"
+              variant="ghost"
+              onPress={() => router.push('/widgets')}
             />
           )}
           {canScan() && !busy && (

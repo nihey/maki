@@ -7,6 +7,7 @@ import {
   TextWidget,
   type ColorProp,
 } from 'react-native-android-widget';
+import { focusRows, titles, type WidgetKind } from '@/lib/home';
 import brand from '../../assets/maki.png';
 import { c, tint, toneColor } from '@/components/ui';
 import {
@@ -31,13 +32,30 @@ const GROUPS: { group: Group; glyph: string; label: string; tone: string }[] = [
 ];
 
 type Props = {
+  kind?: WidgetKind;
   state: WidgetState;
   width: number;
   height: number;
   fontScale?: number;
 };
 
-export function AgentsWidget({ state, width, height, fontScale = 1 }: Props) {
+export function AgentsWidget({
+  state,
+  width,
+  height,
+  fontScale = 1,
+  kind = 'AgentStatus',
+}: Props) {
+  if (kind !== 'AgentStatus')
+    return (
+      <FocusWidget
+        kind={kind}
+        state={state}
+        width={width}
+        height={height}
+        fontScale={fontScale}
+      />
+    );
   const snapshot = state.kind === 'machine' ? state.snapshot : null;
   const layout = layoutFor(
     width,
@@ -324,8 +342,12 @@ function AgentRow({
   const attention = row.mark.tone === 'red' && !stale;
   return (
     <FlexWidget
-      clickAction="OPEN_URI"
-      clickActionData={{ uri: agentLink(machineId, row.paneId) }}
+      {...(stale
+        ? { clickAction: 'OPEN_APP' as const }
+        : {
+            clickAction: 'OPEN_URI' as const,
+            clickActionData: { uri: agentLink(machineId, row.paneId) },
+          })}
       accessibilityLabel={`Open ${row.heading}, ${row.mark.label}`}
       style={{
         width: 'match_parent',
@@ -412,6 +434,204 @@ function Message({ state }: { state: WidgetState }) {
             marginTop: 2,
           }}
         />
+      )}
+    </FlexWidget>
+  );
+}
+
+function FocusWidget({
+  state,
+  width,
+  height,
+  fontScale = 1,
+  kind,
+}: Props & { kind: WidgetKind }) {
+  const scale = Math.max(1, fontScale);
+  const machine = state.kind === 'machine' ? state : null;
+  const snapshot = machine?.snapshot;
+  const stale = !!machine?.problem;
+  const inbox = kind === 'AgentInbox';
+  const accent = stale ? c.dim : inbox ? c.red : c.green;
+  const rows = snapshot ? focusRows(snapshot, kind) : [];
+  const rowHeight = 28 * scale;
+  const capacity = Math.max(
+    0,
+    Math.floor((height - 20 - 54 * scale) / rowHeight),
+  );
+  const narrow = width / scale < 226;
+  return (
+    <FlexWidget
+      style={{
+        height: 'match_parent',
+        width: 'match_parent',
+        backgroundColor: color(c.bg),
+        borderColor: color(c.frame),
+        borderWidth: 1,
+        borderRadius: 14,
+        padding: 10,
+        flexDirection: 'column',
+      }}
+    >
+      <FlexWidget
+        style={{
+          flexDirection: 'row',
+          width: 'match_parent',
+          height: 28 * scale,
+          alignItems: 'center',
+        }}
+      >
+        <FlexWidget
+          clickAction="OPEN_APP"
+          accessibilityLabel={'Open Maki, ' + titles[kind]}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}
+        >
+          <TextWidget
+            text={titles[kind]}
+            style={{
+              fontFamily: 'PixelifySans-Bold',
+              color: color(accent),
+              fontSize: narrow ? 15 : 19,
+            }}
+            maxLines={1}
+          />
+          {!!snapshot && (
+            <TextWidget
+              text={String(rows.length)}
+              style={{
+                fontFamily: BOLD,
+                fontSize: 13,
+                color: color(accent),
+                backgroundColor: color(c.elevated),
+                paddingHorizontal: 6,
+                marginLeft: 8,
+                borderRadius: 4,
+              }}
+            />
+          )}
+        </FlexWidget>
+        {!!machine && (
+          <TextWidget
+            text={machine.refreshing ? '…' : '↻'}
+            clickAction="REFRESH"
+            accessibilityLabel="Refresh agents"
+            style={{
+              fontFamily: BOLD,
+              fontSize: 17,
+              width: 32,
+              textAlign: 'right',
+              color: color(c.muted),
+            }}
+          />
+        )}
+      </FlexWidget>
+      {machine && snapshot ? (
+        <FlexWidget
+          style={{ width: 'match_parent', flex: 1, flexDirection: 'column' }}
+        >
+          <TextWidget
+            maxLines={1}
+            truncate="END"
+            text={
+              (stale
+                ? (machine.problem === 'rejected'
+                    ? 'Token rejected'
+                    : 'Offline') + ' · '
+                : '') +
+              clock(snapshot.at) +
+              ' · ' +
+              machine.machine.name
+            }
+            clickAction="OPEN_APP"
+            style={{
+              height: 24 * scale,
+              fontFamily: REGULAR,
+              fontSize: 11,
+              color: color(stale ? c.amber : c.dim),
+            }}
+          />
+          {capacity > 0 && !rows.length && (
+            <TextWidget
+              text={
+                stale
+                  ? 'Open Maki to retry'
+                  : inbox
+                    ? 'All clear'
+                    : 'No agents working'
+              }
+              clickAction="OPEN_APP"
+              style={{
+                color: color(c.muted),
+                fontFamily: REGULAR,
+                fontSize: 12,
+              }}
+            />
+          )}
+          {rows.slice(0, capacity).map((row) => (
+            <FlexWidget
+              key={row.paneId}
+              {...(stale
+                ? { clickAction: 'OPEN_APP' as const }
+                : {
+                    clickAction: 'OPEN_URI' as const,
+                    clickActionData: {
+                      uri: agentLink(machine.machine.id, row.paneId),
+                    },
+                  })}
+              accessibilityLabel={[
+                row.heading,
+                row.detail,
+                row.mark.label,
+              ].join(', ')}
+              style={{
+                height: rowHeight,
+                width: 'match_parent',
+                flexDirection: 'row',
+                alignItems: 'center',
+                paddingHorizontal: 5,
+                backgroundColor: color(c.panel),
+                borderBottomWidth: 2,
+                borderBottomColor: color(c.bg),
+              }}
+            >
+              <TextWidget
+                text={row.mark.glyph}
+                style={{
+                  width: 17,
+                  fontFamily: REGULAR,
+                  fontSize: 12,
+                  color: color(stale ? c.dim : toneColor(row.mark.tone)),
+                }}
+              />
+              <FlexWidget style={{ flex: 1 }}>
+                <TextWidget
+                  text={row.detail || row.heading}
+                  maxLines={1}
+                  truncate="END"
+                  style={{
+                    color: color(stale ? c.dim : c.text),
+                    fontFamily: BOLD,
+                    fontSize: 12,
+                  }}
+                />
+              </FlexWidget>
+              {!narrow && (
+                <TextWidget
+                  text={row.heading.slice(0, 12)}
+                  maxLines={1}
+                  truncate="END"
+                  style={{
+                    fontFamily: REGULAR,
+                    fontSize: 11,
+                    marginLeft: 8,
+                    color: color(c.muted),
+                  }}
+                />
+              )}
+            </FlexWidget>
+          ))}
+        </FlexWidget>
+      ) : (
+        <Message state={state} />
       )}
     </FlexWidget>
   );

@@ -4,7 +4,7 @@
 
 **See which coding agents need you, across all your computers.** Maki groups [Herdr](https://github.com/herdrdev/herdr) sessions by project. Open a task to read its terminal, reply to an agent, or start a new session in the same folder.
 
-[Pair a computer](#start-the-bridge) · [Build the APK](#build-an-installable-apk-locally) · [Manage projects](#projects-on-your-phone) · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
+[Pair a computer](#start-the-bridge) · [Build the APK](#build-an-installable-apk-locally) · [Manage projects](#projects-on-your-phone) · [Widgets and alerts](#home-screen-widgets-and-alerts) · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
 
 | Pair a computer                                  | Find a task                                                | Check remaining limits                                       |
 | ------------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------ |
@@ -169,6 +169,26 @@ Example JSON for a computer with two related workspaces and a persistent empty h
 }
 ```
 
+## Home screen widgets and alerts
+
+Open **Widgets & alerts** from the pairing screen or **Connection settings**. Try the three examples with fictional data before choosing one. Each widget follows the **active computer**, even in All machines mode.
+
+![Android and iPhone home screen examples with fictional agents](docs/images/maki-widgets.png)
+
+| Widget      | What to look for                                                     |
+| ----------- | -------------------------------------------------------------------- |
+| Maki agents | Input, working and idle counts. Completed agents count as idle here. |
+| Needs you   | Blocked agents first, then completed work awaiting review.           |
+| Running     | Agents still working.                                                |
+
+**Android** · Select a preview and tap **Add**, or long-press the home screen and choose **Widgets → Maki**. Resize to show more rows. Tap a live row to open its agent or ↻ to check again. Android schedules a refresh roughly every 30 minutes. If the bridge goes offline, cached rows are dimmed.
+
+**iPhone** · Launch Maki once. Touch and hold the Home Screen, choose **Edit → Add Widget → Maki**, then select a widget and size. Open Maki to refresh. The widget shows a time and asks you to reopen Maki after 15 minutes. WidgetKit controls when a change appears.
+
+**Agent notifications** · Select **Enable notifications** and allow the system prompt. The first reading is silent. A new request for input triggers a local alert without any task details. Turning alerts off clears the saved comparison. Checks run while Maki's home screen is visible and during Android widget updates. There is no remote push service, so an agent can start and finish waiting between checks.
+
+For iOS device builds, provision the main app and `org.nihey.maki.widgets` extension with the shared App Group `group.org.nihey.maki`. Regenerate the native project with Expo prebuild. A fork needs its own identifiers in `mobile/app.json`. Android keeps the original widget provider so existing placements continue to work.
+
 ## Using the app
 
 - **Navigation** — Tap **Projects** for grouped tasks, **Agents** for the active computer’s list or **Machines** to pair and manage computers. Tap the machine name to switch computers. **New** stays in the top bar when you scroll.
@@ -181,11 +201,11 @@ Example JSON for a computer with two related workspaces and a persistent empty h
 - **Prompt** (agents): sends the text plus Enter. **Run** (plain terminals): types the command and presses Enter. **Type:** writes literal terminal text without Enter, for interactive responses, Tab completion or half-written commands. If Run's Enter does not arrive, the command stays typed and is not resent. Use the key toolbar to finish a reply or navigate a question. The app does not automatically answer approvals.
 - **Dictation:** tap the mic beside the composer and speak; words appear in the draft as you talk. Tap ■ to stop, review, then send. Nothing is sent automatically. The **EN/PT** chip picks English or Brazilian Portuguese before you speak and is remembered. Recognition runs only on the phone when an on-device language model is available. On Android 13+, you may be offered an offline download. On iPhone, allow microphone and speech recognition access. Audio and transcripts never go to the bridge or any cloud service.
 - **Hermes:** the first row on the home screen is a conversation with a Hermes agent running on that computer. Ask "how is the payments migration going?" or "what's everyone doing?"; tell it "tell the invoices agent to also check the staging logs" or "start a claude in shop-web to compare pricing pages". It reads your agents' recent output, sends messages as normal prompts and starts agents in new tabs, then names the agents it read, messaged or started (tap one to open it). It does not edit files or run commands itself, and never answers approval prompts. The bridge allows at most 3 agents messaged or started per message, and a request you stop never runs later. Hermes uses Codex's default model (from `~/.codex/config.toml`) and says so on screen if it has to fall back to Hermes's own default. Long-press a reply to report it. Set `HERDR_MOBILE_HERMES_PYTHON` if Hermes is installed elsewhere. Requires the 0.6.0 bridge.
-- **Android home screen widget:** long-press your home screen → **Widgets** → **Maki agents** (or **settings → add home screen widget** in the app). It shows the active machine's agents: ● needing input first, then ◐ working, then ○ idle (Herdr's ✓ done counts as idle), with counters and as many rows as fit; resize it for more rows, or down to just the counts. Tap an agent to open it, the header or counters to open the app, **↻** to read again. It updates when added or resized, when you tap ↻, every 30 minutes (Android's minimum), and with every refresh while the app is open; the header shows the time of the last read, and an unreachable bridge shows `offline` with the last agents dimmed. It only reads: nothing is sent to an agent. Works with any bridge from 0.4.0.
+- **Widgets & alerts** previews the [three home screen widgets](#home-screen-widgets-and-alerts) and lets you enable agent notifications.
 - **Herdr crashed:** when the bridge is up but Herdr is not running on that computer, the home screen shows **herdr is not running** with a **start herdr** button. The bridge starts the Herdr server in the background and waits until it answers (up to 20 seconds); Herdr then reopens its saved workspaces and resumes the agents it can, and `herdr` on the computer attaches to that same server. It only starts a Herdr whose socket is gone or refuses connections: never automatically, never a second copy, and it never stops or restarts one (a Herdr that is running but frozen shows the usual error and has to be handled on the computer). With systemd (Linux), Herdr runs in its own user unit, `herdr-mobile-server` (`herdr-mobile-server-<session>` for a named Herdr session), so restarting the bridge never takes Herdr or its agents down; check it with `systemctl --user status herdr-mobile-server`. The bridge looks for `herdr` on its PATH and in `~/.local/bin`; set `HERDR_MOBILE_HERDR_BIN` if it is elsewhere. Requires a bridge newer than 0.7.0.
 - **Ctrl+C** sends an interrupt to the selected terminal. It can stop the foreground task.
 - **Terminals:** inspect a shell or unrecognized process. **Start an agent here** launches an installed agent CLI in that explicit pane; Herdr verifies availability. Enter a unique lowercase agent name and a Herdr agent kind.
-- Foreground state/output refresh approximately every 3/1.5 seconds, with bounded backoff on failures. Background polling pauses (the widget's own 30-minute update aside). No push/background notifications in this version.
+- Foreground state and output refresh about every 3 and 1.5 seconds respectively, with bounded backoff on failures. App polling pauses in the background.
 - A disconnected mutation is never retried automatically. If delivery is uncertain, inspect refreshed output before sending it again. Failed sends retain your draft.
 - **Settings → Forget connection** removes the active saved profile. **Manage machines** offers confirmed removal and switching; other saved profiles remain available.
 

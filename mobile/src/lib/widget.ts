@@ -19,6 +19,8 @@ export type WidgetSession = {
 export type Group = 'input' | 'working' | 'idle';
 export type Row = {
   paneId: string;
+  project: string;
+  kind: string;
   heading: string;
   detail: string;
   mark: StatusMark;
@@ -67,6 +69,8 @@ export function snapshotOf(session: WidgetSession, at: number): Snapshot {
         const project = label(agent.workspaceId);
         return {
           paneId: agent.paneId,
+          project: project ?? 'Workspace',
+          kind: agent.kind ?? 'Agent',
           heading: agent.name ?? project ?? agent.kind ?? 'agent',
           detail:
             cleanTitle(agent.title) ||

@@ -1,6 +1,6 @@
 # Maki privacy policy
 
-Effective December 18, 2026.
+Effective December 19, 2026.
 
 Maki is an unofficial Android and iPhone companion for [Herdr](https://github.com/herdrdev/herdr). It is not affiliated with the Herdr project. Its source is published at <https://github.com/nihey/maki>.
 
@@ -33,9 +33,15 @@ When you open limits, a configured computer can query its local tools and their 
 
 The app reads an image from the phone’s clipboard only when you tap the image button. The preview stays on the phone until you choose **add to draft**. This uploads a PNG (up to 3 MiB and 20 megapixels) to your paired computer and puts the file path in the draft. The bridge schedules deletion after one hour and checks for expired files at startup. Cancelling the draft after upload does not delete the file early. If you send the path, an agent may read the image and share it with its provider under that service's own policies.
 
-## Android home screen widget
+## Home screen widgets and local alerts
 
-If you add the optional home screen widget, it shows the active machine's name and its agents' names, project names, status and terminal titles on your home screen, drawn by your launcher. It reads them from your own bridge, the same way the app does: when you add or resize it, tap refresh, every 30 minutes, and while the app is open. It keeps the last list in memory, to show it dimmed while the bridge can't be reached. The only copy on the phone's storage is the picture of the widget as last drawn, kept in the app's private storage until the next redraw or until you remove the widget, and left out of backups. The widget only reads. It never sends anything to your agents.
+Widgets display information about the active computer where anyone who can see your Home Screen may read it. Widgets only read status. They cannot approve tasks or send instructions.
+
+**Android.** Placed widgets can show machine and agent names, workspace labels, status and task titles. Maki reads your bridge when a widget is added, resized or refreshed, about every 30 minutes when Android permits, and while the app's home screen is open. The widget library keeps its last rendered image in private storage, excluded from backups. Cached rows may remain visible when offline.
+
+**iPhone.** Maki shares a limited snapshot with its WidgetKit extension using a private App Group. This happens when the app refreshes the active computer, even if you have not placed a widget. It includes the machine label, workspace labels, agent types, status, counts and reading time. Pairing tokens, terminal titles and output are excluded. A new snapshot replaces the previous one. Switching or forgetting the active machine clears the previous timeline. The extension does not contact your computers.
+
+**Notifications.** Maki requests notification permission only when you enable agent alerts. To avoid duplicate alerts, SecureStore keeps your preference, the active machine ID and IDs of panes waiting for input. Turning alerts off in Maki clears this record. Alerts are generated locally and may appear on your lock screen. They contain no task names, commands or message text. No push notification token is collected.
 
 ## Hermes
 
