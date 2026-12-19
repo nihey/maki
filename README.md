@@ -171,19 +171,28 @@ Example JSON for a computer with two related workspaces and a persistent empty h
 
 ## Home screen widgets and alerts
 
-Open **Widgets & alerts** from the pairing screen or **Connection settings**. Try the three examples with fictional data before choosing one. Each widget follows the **active computer**, even in All machines mode.
+Open **Widgets & alerts** from the pairing screen or **Connection settings**. Pick **Overview**, **Needs you** or **Running**, then choose a **Preview size** to see an example with fictional data. Each widget follows the **active computer**, even in All machines mode.
 
 ![Android and iPhone home screen examples with fictional agents](docs/images/maki-widgets.png)
 
-| Widget      | What to look for                                                     |
-| ----------- | -------------------------------------------------------------------- |
-| Maki agents | Input, working and idle counts. Completed agents count as idle here. |
-| Needs you   | Blocked agents first, then completed work awaiting review.           |
-| Running     | Agents still working.                                                |
+| Widget      | What to look for                                                     | Android examples                                                | iPhone examples                                                    |
+| ----------- | -------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Maki agents | Input, working and idle counts. Completed agents count as idle here. | [1×1 to 4×4](docs/images/widgets/Maki-Android-01-Overview.png)  | [Small to Large](docs/images/widgets/Maki-iPhone-01-Overview.png)  |
+| Needs you   | Blocked agents first, then completed work awaiting review.           | [1×1 to 4×4](docs/images/widgets/Maki-Android-02-Needs-you.png) | [Small to Large](docs/images/widgets/Maki-iPhone-02-Needs-you.png) |
+| Running     | Agents still working.                                                | [1×1 to 4×4](docs/images/widgets/Maki-Android-03-Running.png)   | [Small to Large](docs/images/widgets/Maki-iPhone-03-Running.png)   |
 
-**Android** · Select a preview and tap **Add**, or long-press the home screen and choose **Widgets → Maki**. Resize to show more rows. Tap a live row to open its agent or ↻ to check again. Android schedules a refresh roughly every 30 minutes. If the bridge goes offline, cached rows are dimmed.
+**Android** · Tap **Add** or long-press the home screen and choose **Widgets → Maki**. Touch and hold the placed widget and drag its edges to resize. The launcher sets the initial size and available grid. The preview size only changes the example in Maki.
 
-**iPhone** · Launch Maki once. Touch and hold the Home Screen, choose **Edit → Add Widget → Maki**, then select a widget and size. Open Maki to refresh. The widget shows a time and asks you to reopen Maki after 15 minutes. WidgetKit controls when a change appears.
+| Example sizes         | What fits                                              |
+| --------------------- | ------------------------------------------------------ |
+| 1×1                   | Total agents, items needing attention or running jobs  |
+| 2×1 · 3×1 · 4×1       | A strip with status counts or the selected queue total |
+| 2×2                   | Stacked counts or the first project in the queue       |
+| 3×2 · 4×2 · 4×3 · 4×4 | Agent rows, with more visible as the widget grows      |
+
+Maki adapts to the actual space and your text size. Tap a compact widget to open Maki. In larger layouts tap a live row to open its agent or ↻ to refresh. Android schedules a refresh roughly every 30 minutes. When the bridge is offline, compact views show a warning and cached rows in larger views are dimmed.
+
+**iPhone** · Launch Maki once. Touch and hold the Home Screen, choose **Edit → Add Widget → Maki**, then select a widget and choose **Small**, **Medium** or **Large**. Open Maki to refresh. The widget shows a time and asks you to reopen Maki after 15 minutes. WidgetKit controls when a change appears.
 
 **Agent notifications** · Select **Enable notifications** and allow the system prompt. The first reading is silent. A new request for input triggers a local alert without any task details. Turning alerts off clears the saved comparison. Checks run while Maki's home screen is visible and during Android widget updates. There is no remote push service, so an agent can start and finish waiting between checks.
 

@@ -8,6 +8,7 @@ import {
   type ColorProp,
 } from 'react-native-android-widget';
 import { focusRows, titles, type WidgetKind } from '@/lib/home';
+import { compactMode, badge } from '@/lib/widget-sizes';
 import brand from '../../assets/maki.png';
 import { c, tint, toneColor } from '@/components/ui';
 import {
@@ -46,6 +47,11 @@ export function AgentsWidget({
   fontScale = 1,
   kind = 'AgentStatus',
 }: Props) {
+  const mode = compactMode(width, height, fontScale);
+  if (mode !== 'full')
+    return (
+      <CompactWidget {...{ state, width, height, fontScale, kind, mode }} />
+    );
   if (kind !== 'AgentStatus')
     return (
       <FocusWidget
@@ -79,23 +85,17 @@ export function AgentsWidget({
         padding: SIZES.padding,
       }}
     >
-      <Header
-        state={state}
-        showBrand={width / scale >= 280 && layout.mode !== 'line'}
-        counts={layout.mode === 'line' ? snapshot : null}
-        scale={scale}
-      />
-      {layout.mode !== 'line' &&
-        (state.kind !== 'machine' || !snapshot ? (
-          <Message state={state} />
-        ) : (
-          <Counters
-            snapshot={snapshot}
-            labels={layout.labels}
-            stale={stale}
-            scale={scale}
-          />
-        ))}
+      <Header state={state} showBrand={width / scale >= 280} scale={scale} />
+      {state.kind !== 'machine' || !snapshot ? (
+        <Message state={state} />
+      ) : (
+        <Counters
+          snapshot={snapshot}
+          labels={layout.labels}
+          stale={stale}
+          scale={scale}
+        />
+      )}
       {/* The widget library has no fragments: siblings only. */}
       {layout.mode === 'list' && state.kind === 'machine' && snapshot && (
         <FlexWidget
@@ -149,13 +149,10 @@ export function AgentsWidget({
 function Header({
   showBrand,
   state,
-  counts,
   scale,
 }: {
   state: WidgetState;
   showBrand: boolean;
-  /** Inline counts, for a widget one cell tall. */
-  counts: Snapshot | null;
   scale: number;
 }) {
   const machine = state.kind === 'machine' ? state : null;
@@ -229,7 +226,6 @@ function Header({
             }}
           />
         )}
-        {counts && <InlineCounts snapshot={counts} />}
       </FlexWidget>
       {!!machine && (
         <TextWidget
@@ -250,21 +246,207 @@ function Header({
   );
 }
 
-function InlineCounts({ snapshot }: { snapshot: Snapshot }) {
+// Small footprints use one tap target. An offline snapshot never looks live.
+function CompactWidget({
+  state,
+  width,
+  height,
+  kind,
+  fontScale = 1,
+  mode,
+}: Props & {
+  kind: WidgetKind;
+  mode: Exclude<ReturnType<typeof compactMode>, 'full'>;
+}) {
+  const scale = Math.max(1, fontScale);
+  const w = width / scale,
+    h = height / scale;
+  const machine = state.kind === 'machine' ? state : null;
+  const snapshot = machine?.snapshot;
+  const overview = kind === 'AgentStatus';
+  const inbox = kind === 'AgentInbox';
+  const title = overview ? 'Agents' : titles[kind];
+  const tone = overview ? c.text : inbox ? c.red : c.green;
+  const rows = snapshot ? focusRows(snapshot, kind) : [];
+  const note = !machine
+    ? state.kind === 'unpaired'
+      ? 'Pair'
+      : 'Open'
+    : machine.problem === 'rejected'
+      ? 'Pair'
+      : machine.problem
+        ? 'Offline'
+        : !snapshot
+          ? '…'
+          : '';
+  const label = note || title;
+  const total = badge(rows.length);
+  const mono = (fontSize: number, tint: string, bold = false) => ({
+    fontFamily: bold ? BOLD : REGULAR,
+    fontSize,
+    color: color(tint),
+  });
+  const description = note
+    ? label
+    : overview && snapshot
+      ? GROUPS.map((g) => snapshot.counts[g.group] + ' ' + g.label).join(', ')
+      : rows.length + ' ' + title;
+  const tiny = w < 54 || h < 52;
+  const stacked = mode === 'stack';
   return (
-    <FlexWidget style={{ flexDirection: 'row', marginLeft: 8 }}>
-      {GROUPS.map(({ group, glyph, tone }) => (
+    <FlexWidget
+      clickAction="OPEN_APP"
+      accessibilityLabel={'Open Maki. ' + description}
+      style={{
+        width: 'match_parent',
+        height: 'match_parent',
+        backgroundColor: color(overview ? c.widget : c.bg),
+        borderRadius: 14,
+        borderWidth: 1,
+        borderColor: color(c.frame),
+        padding: stacked ? 10 : 2,
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexDirection: 'column',
+      }}
+    >
+      {note || !snapshot ? (
         <TextWidget
-          key={group}
-          text={`${glyph} ${snapshot.counts[group]}`}
-          style={{
-            fontFamily: BOLD,
-            fontSize: 12,
-            color: color(tone),
-            marginLeft: 6,
-          }}
+          text={w < 52 && note === 'Offline' ? '!' : note}
+          style={mono(w < 52 ? 11 : 14, c.amber, true)}
+          maxLines={1}
         />
-      ))}
+      ) : mode === 'badge' ? (
+        <FlexWidget style={{ flexDirection: 'column', alignItems: 'center' }}>
+          <TextWidget
+            text={total}
+            maxLines={1}
+            style={mono(
+              tiny
+                ? Math.max(
+                    9,
+                    Math.min(
+                      16,
+                      Math.floor(w / (total.length * 0.8)),
+                      Math.floor(h / 2),
+                    ),
+                  )
+                : 22,
+              tone,
+              true,
+            )}
+          />
+          {!tiny && (
+            <TextWidget
+              text={w < 75 && inbox ? 'Inbox' : title}
+              maxLines={1}
+              style={mono(10, tone)}
+            />
+          )}
+        </FlexWidget>
+      ) : (
+        <FlexWidget
+          style={{
+            flexDirection: stacked ? 'column' : 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: 'match_parent',
+          }}
+        >
+          {stacked && (
+            <TextWidget
+              text={title}
+              style={{
+                ...mono(13, tone, true),
+                width: 'match_parent',
+                marginBottom: 4,
+              }}
+            />
+          )}
+          {!stacked && w >= 224 && (
+            <TextWidget
+              text={clock(snapshot.at)}
+              style={{ ...mono(11, c.dim), marginRight: 14 }}
+            />
+          )}
+          {overview ? (
+            GROUPS.map(({ group, glyph, tone, label }) => (
+              <FlexWidget
+                key={group}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  ...(stacked
+                    ? { width: 'match_parent', height: 23 * scale }
+                    : { flex: 1 }),
+                }}
+              >
+                <TextWidget
+                  text={stacked || w >= 336 ? glyph + ' ' + label : glyph}
+                  maxLines={1}
+                  style={mono(11, tone)}
+                />
+                {stacked && <FlexWidget style={{ flex: 1 }} />}
+                <TextWidget
+                  text={badge(snapshot.counts[group])}
+                  maxLines={1}
+                  style={{
+                    ...mono(w < 166 ? 11 : 14, c.text, true),
+                    marginLeft: 4,
+                  }}
+                />
+              </FlexWidget>
+            ))
+          ) : (
+            <FlexWidget
+              style={{
+                flexDirection: stacked ? 'column' : 'row',
+                alignItems: stacked ? 'flex-start' : 'center',
+                ...(stacked ? { width: 'match_parent' } : {}),
+              }}
+            >
+              <TextWidget
+                text={total}
+                style={mono(stacked ? 24 : 17, tone, true)}
+              />
+              <TextWidget
+                text={
+                  stacked
+                    ? (rows[0]?.project ?? (inbox ? 'All clear' : 'No jobs'))
+                    : title
+                }
+                maxLines={1}
+                truncate="END"
+                style={{
+                  ...mono(13, c.text, true),
+                  marginLeft: stacked ? 0 : 8,
+                }}
+              />
+              {stacked && h >= 145 && !!rows[0]?.detail && (
+                <TextWidget
+                  text={rows[0].detail}
+                  maxLines={1}
+                  truncate="END"
+                  style={mono(11, c.muted)}
+                />
+              )}
+            </FlexWidget>
+          )}
+          {stacked && (
+            <TextWidget
+              text={clock(snapshot.at) + ' · ' + machine?.machine.name}
+              maxLines={1}
+              truncate="END"
+              style={{
+                ...mono(10, c.dim),
+                marginTop: 5,
+                width: 'match_parent',
+              }}
+            />
+          )}
+        </FlexWidget>
+      )}
     </FlexWidget>
   );
 }

@@ -123,7 +123,7 @@ export function layoutFor(
 ): Layout {
   const scale = Math.max(1, fontScale);
   const { padding, header, counters, gap, row } = SIZES;
-  const labels = width >= 200;
+  const labels = width / scale >= 254;
   if (height < 2 * padding + (header + gap + counters) * scale)
     return { mode: 'line', labels, shown: 0, more: 0 };
   const space = height - 2 * padding - (header + gap + counters + gap) * scale;

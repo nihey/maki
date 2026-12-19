@@ -17,17 +17,24 @@ import { Button, c, IconButton, Notice, s, Screen } from '@/components/ui';
 import { useSession } from '@/lib/session-context';
 import { alertStatus, changeAlerts, type PermissionState } from '@/lib/alerts';
 import { widgetKinds, titles, type WidgetKind } from '@/lib/home';
+import { androidSizes, iosSizes, previewBox } from '@/lib/widget-sizes';
 import { snapshotOf, type WidgetState } from '@/lib/widget';
 import { AgentsWidget } from '@/widget/AgentsWidget';
 import { pinAgentWidget } from '@/widget/update';
+import overviewSmall from '../../assets/AgentStatus-ios-small.png';
+import overviewLarge from '../../assets/AgentStatus-ios-large.png';
+import inboxSmall from '../../assets/AgentInbox-ios-small.png';
+import inboxLarge from '../../assets/AgentInbox-ios-large.png';
+import runningSmall from '../../assets/AgentRunning-ios-small.png';
+import runningLarge from '../../assets/AgentRunning-ios-large.png';
 import overview from '../../assets/AgentStatus-ios.png';
 import inbox from '../../assets/AgentInbox-ios.png';
 import running from '../../assets/AgentRunning-ios.png';
 
 const iosSamples = {
-  AgentStatus: overview,
-  AgentInbox: inbox,
-  AgentRunning: running,
+  AgentStatus: { Small: overviewSmall, Medium: overview, Large: overviewLarge },
+  AgentInbox: { Small: inboxSmall, Medium: inbox, Large: inboxLarge },
+  AgentRunning: { Small: runningSmall, Medium: running, Large: runningLarge },
 };
 const captions = {
   AgentStatus: 'Input, working and idle counts. Completed tasks count as idle.',
@@ -147,8 +154,13 @@ export default function Widgets() {
   const { demo, ready } = useSession();
   const [kind, setKind] = useState<WidgetKind>('AgentInbox');
   const [hint, setHint] = useState('');
-  const { width } = useWindowDimensions();
-  const size = Math.floor(Math.min(width - 40, 390));
+  const { width, fontScale } = useWindowDimensions();
+  const [selected, setSelected] = useState(
+    android ? androidSizes.indexOf('4×2') : iosSizes.indexOf('Medium'),
+  );
+  const sizes = android ? androidSizes : iosSizes;
+  const size = sizes[selected];
+  const box = previewBox(size, width - 40);
   return (
     <Screen>
       <ScrollView contentContainerStyle={[s.page, { gap: 16 }]}>
@@ -194,31 +206,66 @@ export default function Widgets() {
             </Pressable>
           ))}
         </View>
+        <View style={{ gap: 6 }}>
+          <Text style={s.eyebrow}>Preview size</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {sizes.map((label, i) => (
+              <Pressable
+                key={label}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: i === selected }}
+                accessibilityLabel={label.replace('×', ' by ')}
+                onPress={() => setSelected(i)}
+                style={{
+                  minHeight: 44,
+                  minWidth: android ? 56 : 84,
+                  paddingHorizontal: 10,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  borderRadius: 6,
+                  borderWidth: 1,
+                  borderColor: i === selected ? c.green : c.line,
+                  backgroundColor: i === selected ? c.elevated : c.bg,
+                }}
+              >
+                <Text
+                  style={[
+                    s.body,
+                    { color: i === selected ? c.green : c.muted },
+                  ]}
+                >
+                  {label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
         <View
           pointerEvents="none"
           accessible
-          accessibilityLabel={titles[kind] + '. Example. ' + captions[kind]}
+          accessibilityLabel={
+            titles[kind] + ', ' + size + '. Example. ' + captions[kind]
+          }
           style={{
             alignSelf: 'center',
-            width: size,
-            backgroundColor: c.frame,
-            borderRadius: 16,
+            ...box,
           }}
         >
           {android ? (
             <WidgetPreview
-              key={kind}
-              width={size}
-              height={170}
-              renderWidget={(box) => (
-                <AgentsWidget {...box} state={examples} kind={kind} />
+              key={kind + size}
+              {...box}
+              renderWidget={(dimensions) => (
+                <AgentsWidget
+                  {...dimensions}
+                  state={examples}
+                  kind={kind}
+                  fontScale={fontScale}
+                />
               )}
             />
           ) : (
-            <Image
-              source={iosSamples[kind]}
-              style={{ width: size, height: (size * 164) / 352 }}
-            />
+            <Image source={iosSamples[kind][iosSizes[selected]]} style={box} />
           )}
         </View>
         <Text style={s.body}>{captions[kind]}</Text>
@@ -245,7 +292,7 @@ export default function Widgets() {
         {!!hint && <Notice message={hint} />}
         <Text style={s.muted}>
           {android
-            ? 'Agent and task titles are visible on placed widgets. Tap ↻ to update.'
+            ? 'After adding, touch and hold the widget and drag its edges to resize. Your launcher sets the grid. Larger sizes show task titles and a refresh button.'
             : 'Widgets show the last reading from Maki. After 15 minutes they ask you to reopen the app.'}
         </Text>
         <View style={{ height: 1, backgroundColor: c.line }} />

@@ -9,7 +9,7 @@
     "backgroundColor": "#0E1B2C",
     "ios": {
       "bundleIdentifier": "org.nihey.maki",
-      "buildNumber": "3",
+      "buildNumber": "4",
       "supportsTablet": false,
       "icon": "./assets/icon-ios.png",
       "infoPlist": {
@@ -43,7 +43,7 @@
     },
     "android": {
       "package": "io.github.nihey.herdremote",
-      "versionCode": 14,
+      "versionCode": 15,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#C63C23",
@@ -173,7 +173,7 @@
               "name": "AgentStatus",
               "label": "Maki agents",
               "description": "Agents on your active computer: needing input, working and idle.",
-              "minWidth": "110dp",
+              "minWidth": "40dp",
               "minHeight": "40dp",
               "targetCellWidth": 4,
               "targetCellHeight": 2,
@@ -185,8 +185,8 @@
               "name": "AgentInbox",
               "label": "Needs you",
               "description": "Agents waiting for your input on the active computer.",
-              "minWidth": "160dp",
-              "minHeight": "78dp",
+              "minWidth": "40dp",
+              "minHeight": "40dp",
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
@@ -197,8 +197,8 @@
               "name": "AgentRunning",
               "label": "Running",
               "description": "Agents working on the active computer.",
-              "minWidth": "160dp",
-              "minHeight": "78dp",
+              "minWidth": "40dp",
+              "minHeight": "40dp",
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
