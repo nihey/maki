@@ -8,6 +8,7 @@ import type { DiscoveredMachine } from './discovery.js';
 import { CoordinatorError, type Coordinator } from './hermes/coordinator.js';
 import type { StartHerdr } from './launch.js';
 import { listFolders } from './folders.js';
+import { createComputerStats } from './computer-stats.js';
 import {
   createActions,
   defaultStartTiming,
@@ -122,7 +123,28 @@ export function buildSchema(
         weekly: Float
         status: String
       }
+      enum MemoryPressureLevel {
+        NORMAL
+        WARNING
+        CRITICAL
+      }
+      type ComputerStats {
+        load1: Float
+        load5: Float
+        load15: Float
+        logicalCpus: Int
+        "Linux PSI. Percentage of time at least one task stalled on memory over 60 seconds."
+        memoryStallPercent: Float
+        "macOS system memory pressure."
+        memoryPressureLevel: MemoryPressureLevel
+        "Linux MemAvailable estimate. Byte counts use Float to exceed 32-bit Int."
+        memoryAvailableBytes: Float
+        "Unused bytes in the current swap pool."
+        swapFreeBytes: Float
+        swapTotalBytes: Float
+      }
       type Session {
+        computerStats: ComputerStats
         projects: ProjectIndex
         version: String!
         protocol: Int!
@@ -281,6 +303,7 @@ export function buildSchema(
     `,
     resolvers: {
       Session: {
+        computerStats: createComputerStats(),
         projects: (snapshot: Snapshot) => {
           // A malformed preferences file must never hide live terminals.
           try {

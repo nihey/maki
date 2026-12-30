@@ -2,14 +2,14 @@
   "expo": {
     "name": "Maki",
     "slug": "maki",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0E1B2C",
     "ios": {
       "bundleIdentifier": "org.nihey.maki",
-      "buildNumber": "4",
+      "buildNumber": "5",
       "supportsTablet": false,
       "icon": "./assets/icon-ios.png",
       "infoPlist": {
@@ -43,7 +43,7 @@
     },
     "android": {
       "package": "io.github.nihey.herdremote",
-      "versionCode": 15,
+      "versionCode": 16,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#C63C23",
@@ -266,6 +266,15 @@
         "projectId": "742a7ae6-2094-4d72-a83e-07dbdaa86bee"
       }
     },
-    "owner": "nihey"
+    "owner": "nihey",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/742a7ae6-2094-4d72-a83e-07dbdaa86bee",
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
+    }
   }
 }

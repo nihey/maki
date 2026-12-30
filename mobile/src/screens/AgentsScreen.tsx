@@ -51,6 +51,7 @@ import { NewSessionSheet } from './NewSessionSheet';
 import { openStarted } from '@/lib/start';
 import { SwitchMachineSheet } from './MachinePicker';
 import { HermesRow } from './HermesRow';
+import { ComputerReading } from './ComputerReading';
 import { HerdrDown, useHerdrStart } from './HerdrDown';
 
 type StatusFilter = 'working' | 'blocked' | null;
@@ -230,6 +231,9 @@ export function AgentsScreen() {
             <CircleHelp color={c.muted} size={16} />
           </IconButton>
         </View>
+        {connected && data?.computerStats && (
+          <ComputerReading stats={data.computerStats} />
+        )}
         <HermesRow />
         {herdrCardVisible(error, herdr.starting, herdr.message) ? (
           <HerdrDown {...herdr} />

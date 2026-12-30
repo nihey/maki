@@ -97,6 +97,19 @@ Install by copying the APK to your phone and opening it, or with a connected USB
 adb install -r artifacts/maki.apk
 ```
 
+## Over-the-air app updates
+
+Maki 1.1.0 is the first version with [Expo Update](https://docs.expo.dev/eas-update/getting-started/). Install a signed build once on each device. Older versions have update checks disabled. The app checks for a compatible update at launch, downloads it in the background and normally applies it the next time you fully close and reopen it. The embedded app works offline.
+
+The local release APK and EAS production builds use the `production` channel. The runtime is the app version in `mobile/app.json`. For a JavaScript or bundled asset change, test and push the commit, then publish from `mobile/` as the project owner.
+
+```bash
+npx eas-cli@latest update --channel production --environment production --platform all --message "Describe the change"
+npx eas-cli@latest channel:view production
+```
+
+Check that both platforms appear on the correct runtime. Changes to native modules, permissions, registered widgets and launcher preview images need a new native build. Increment the app version and the Android and iPhone build counters before rebuilding. Forks must replace the Expo project ID, owner and update URL before building.
+
 ### Test builds over the air
 
 Firebase App Distribution is the Android counterpart to TestFlight and accepts the APK as is; the app needs no Firebase SDK or `google-services.json`. In your own Firebase project, register an Android app with package `io.github.nihey.herdremote`, create a tester group, then bump `version`/`versionCode` in `mobile/app.json`, build, and drop `artifacts/maki.apk` on App Distribution › Releases (or run `firebase appdistribution:distribute artifacts/maki.apk --app <firebase-app-id> --groups <group-alias>`). Testers accept the emailed invite and install updates through the Firebase App Tester app. An update installs only when it has the same signing key, so build test APKs with the upload key before inviting other people.
@@ -144,6 +157,16 @@ After `npm ci` at the repository root, run `cd mobile` and `npx expo run:ios` on
 
 An interrupted connection leaves the last known tasks dimmed and read-only until a successful poll. Those rows count only in **All**. A network outage can leave work running, while shutting down the computer stops its processes. Check the task after reconnecting. The phone never restarts jobs automatically.
 
+### Computer load and memory pressure
+
+**Projects** and **Agents** show the active computer's load averages over **1, 5 and 15 minutes**, from left to right, alongside memory pressure and free swap. On Linux the three numbers come from `/proc/loadavg`, just like [htop](https://github.com/htop-dev/htop/blob/3.4.1/linux/Platform.c#L264-L284). Tap the readings for logical CPU count, free and total swap, and available RAM where supported. Tap the computer name to compare machines.
+
+- **Linux** shows the percentage of the last minute when at least one task was waiting for memory ([memory PSI](https://docs.kernel.org/accounting/psi.html)). A computer can use most of its RAM and still show 0.00% pressure. **RAM available** estimates how much memory new applications can use without swapping. **Swap free** shows the unused space in the configured swap pool.
+- **macOS** reports pressure as normal, warning or critical. Its swap pool can grow, so free swap refers to the current allocation.
+- **0 B** means the swap pool is full. **None** means no swap is allocated. A dash means the reading is unavailable.
+
+Install bridge 0.11.0 on each computer for all readings. Update the checkout, run `npm ci` and `npm run build:bridge`, then restart the bridge process. Phone updates leave the computer’s bridge unchanged. Older bridges still show agents and any readings they support.
+
 ### Bridge options for Projects
 
 Rebuild and restart each bridge after upgrading to 0.10.0. Older bridges still support grouping by workspace and the original session actions. Updated bridges support group edits and image uploads by default. Pins and tab overrides are stored per socket under the bridge's private state directory. A pin survives closing the last session. Tab overrides expire when the terminal IDs change.
@@ -172,6 +195,8 @@ Example JSON for a computer with two related workspaces and a persistent empty h
 ## Home screen widgets and alerts
 
 Open **Widgets & alerts** from the pairing screen or **Connection settings**. Pick **Overview**, **Needs you** or **Running**, then choose a **Preview size** to see an example with fictional data. Each widget follows the **active computer**, even in All machines mode.
+
+All three widgets show the [1-, 5- and 15-minute load averages, memory pressure and free swap](#computer-load-and-memory-pressure) at the displayed time. Small Android layouts keep just the agent information when space is tight. Offline and expired views hide computer readings.
 
 ![Android and iPhone home screen examples with fictional agents](docs/images/maki-widgets.png)
 

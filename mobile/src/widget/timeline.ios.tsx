@@ -46,6 +46,8 @@ function HomeWidget(
   const rows = data.rows ?? [];
   const counts = data.counts ?? { input: 0, working: 0, idle: 0 };
   const notice = data.title ? data.notice : 'Open Maki';
+  const computer = !notice && data.computer?.swap && data.computer;
+  const compact = !!computer && !large;
   const summary = [
     { label: 'Input', n: counts.input, tone: coral },
     { label: 'Working', n: counts.working, tone: mint },
@@ -54,9 +56,9 @@ function HomeWidget(
   return (
     <VStack
       alignment="leading"
-      spacing={small ? 6 : 8}
+      spacing={compact ? 2 : small ? 6 : 8}
       modifiers={[
-        padding({ all: small ? 12 : 14 }),
+        padding({ all: compact ? 8 : small ? 12 : 14 }),
         frame({
           maxWidth: Infinity,
           maxHeight: Infinity,
@@ -79,12 +81,16 @@ function HomeWidget(
         <Text modifiers={text(13, coral, true)}>{notice}</Text>
       ) : overview ? (
         small ? (
-          <VStack alignment="leading" spacing={2}>
+          <VStack alignment="leading" spacing={compact ? 0 : 2}>
             {summary.map((item) => (
               <HStack key={item.label}>
-                <Text modifiers={text(12, item.tone)}>{item.label}</Text>
+                <Text modifiers={text(compact ? 11 : 12, item.tone)}>
+                  {item.label}
+                </Text>
                 <Spacer />
-                <Text modifiers={text(15, paper, true)}>{String(item.n)}</Text>
+                <Text modifiers={text(compact ? 12 : 15, paper, true)}>
+                  {String(item.n)}
+                </Text>
               </HStack>
             ))}
           </VStack>
@@ -97,7 +103,7 @@ function HomeWidget(
                 spacing={1}
                 modifiers={[
                   frame({ maxWidth: Infinity, alignment: 'leading' }),
-                  padding({ horizontal: 8, vertical: 4 }),
+                  padding({ horizontal: 8, vertical: compact ? 2 : 4 }),
                   background(panel),
                 ]}
               >
@@ -109,17 +115,23 @@ function HomeWidget(
         )
       ) : (
         <HStack spacing={8}>
-          <Text modifiers={text(small ? 29 : 22, tint, true)}>
+          <Text modifiers={text(small && !compact ? 29 : 22, tint, true)}>
             {String(data.total)}
           </Text>
-          {!small && (
-            <Text modifiers={text(11, dim)}>
-              {inbox ? 'input or review' : 'working now'}
+          {small && compact ? (
+            <Text modifiers={text(11, paper)}>
+              {rows[0]?.project ?? 'All clear'}
             </Text>
+          ) : (
+            !small && (
+              <Text modifiers={text(11, dim)}>
+                {inbox ? 'input or review' : 'working now'}
+              </Text>
+            )
           )}
         </HStack>
       )}
-      {!notice && !overview && small && (
+      {!notice && !overview && small && !compact && (
         <Text modifiers={text(11, paper)}>
           {rows[0]?.project ?? 'All clear'}
         </Text>
@@ -152,6 +164,71 @@ function HomeWidget(
         </HStack>
       ))}
       <Spacer minLength={0} />
+      {!!computer && (
+        <VStack alignment="leading" spacing={small ? 0 : 2}>
+          {small ? (
+            <VStack alignment="leading" spacing={0}>
+              <Text modifiers={text(9, dim)}>Load 1/5/15m</Text>
+              <Text
+                modifiers={text(
+                  computer.load.length > 20 ? 8 : 10,
+                  paper,
+                  true,
+                )}
+              >
+                {computer.load}
+              </Text>
+            </VStack>
+          ) : (
+            <HStack spacing={8}>
+              <Text modifiers={text(11, dim)}>Load 1/5/15m</Text>
+              <Text modifiers={text(11, paper, true)}>{computer.load}</Text>
+            </HStack>
+          )}
+          {small ? (
+            <VStack alignment="leading" spacing={0}>
+              <HStack spacing={2}>
+                <Text modifiers={text(9, dim)}>Pressure</Text>
+                <Spacer minLength={0} />
+                <Text
+                  modifiers={text(
+                    9,
+                    computer.pressure === 'critical' ? coral : blue,
+                    true,
+                  )}
+                >
+                  {computer.pressure}
+                </Text>
+              </HStack>
+              <HStack spacing={2}>
+                <Text modifiers={text(9, dim)}>Swap free</Text>
+                <Spacer minLength={0} />
+                <Text modifiers={text(9, paper, true)}>
+                  {computer.swap ?? '—'}
+                </Text>
+              </HStack>
+            </VStack>
+          ) : (
+            <HStack spacing={5}>
+              <Text modifiers={text(10, dim)}>Memory pressure</Text>
+              <Text
+                modifiers={text(
+                  10,
+                  computer.pressure === 'critical' ? coral : blue,
+                  true,
+                )}
+              >
+                {computer.pressure}
+              </Text>
+              <Spacer minLength={0} />
+              <Text modifiers={text(10, dim)}>Swap free</Text>
+              <Text modifiers={text(10, paper, true)}>
+                {computer.swap ?? '—'}
+              </Text>
+            </HStack>
+          )}
+        </VStack>
+      )}
       <HStack spacing={6}>
         <Text modifiers={text(10, dim)}>
           {small ? (data.machine ?? 'Maki') : 'Maki'}
@@ -179,7 +256,12 @@ export function publishTimeline(machine?: WidgetMachine, snapshot?: Snapshot) {
       { date: new Date(snapshot.at), props },
       {
         date: new Date(snapshot.at + 15 * 60_000),
-        props: { ...props, notice: 'Open to refresh', rows: [] },
+        props: {
+          ...props,
+          notice: 'Open to refresh',
+          rows: [],
+          computer: null,
+        },
       },
     ]);
   }

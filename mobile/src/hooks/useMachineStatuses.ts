@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from '@/lib/session-context';
-import { WIDGET_AGENTS } from '@/lib/graphql';
+import { readWidgetSession } from '@/lib/read-session';
 import {
   statusFromAgents,
   statusFromError,
@@ -30,14 +30,10 @@ export function useMachineStatuses() {
     for (const id of list) {
       const client = clientFor(id, STATUS_TIMEOUT_MS);
       if (!client) continue;
-      client
-        .query<{ session: { agents: { status: string }[] } }>({
-          query: WIDGET_AGENTS,
-        })
-        .then((result) => {
-          if (!result.data) throw new Error('No session returned.');
-          return statusFromAgents(result.data.session.agents);
-        })
+      readWidgetSession(client, STATUS_TIMEOUT_MS)
+        .then(({ agents, computerStats }) =>
+          statusFromAgents(agents, computerStats),
+        )
         .catch(statusFromError)
         .then((status) => {
           if (run === generation.current)

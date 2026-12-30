@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { useSession } from '@/lib/session-context';
 import type { Host } from '@/lib/projects';
-import { readProjects } from './useSnapshot';
+import { readProjects } from '@/lib/read-session';
 
 // One timer and one in-flight request per additional bridge. The home poll
 // remains the sole owner of the active machine and the Android widget.
@@ -30,7 +30,7 @@ export function useFleet(active: Host, enabled: boolean, revision: number) {
         if (closed || busy || AppState.currentState !== 'active') return;
         busy = true;
         try {
-          const data = await readProjects(client);
+          const data = await readProjects(client, 10000);
           if (!closed)
             setLast((old) => ({
               ...old,

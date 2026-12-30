@@ -8,7 +8,8 @@ import {
   type WidgetInfo,
   type WidgetTaskHandler,
 } from 'react-native-android-widget';
-import { createClient, WIDGET_AGENTS } from '@/lib/graphql';
+import { createClient } from '@/lib/graphql';
+import { readWidgetSession } from '@/lib/read-session';
 import { MachineStore } from '@/lib/machines';
 import {
   snapshotOf,
@@ -76,11 +77,8 @@ async function read(): Promise<WidgetState> {
   // Inside the widget task's 30 s limit; no retries.
   const client = createClient(machine, 15000);
   try {
-    const result = await client.query<{ session: WidgetSession }>({
-      query: WIDGET_AGENTS,
-    });
-    if (!result.data) throw new Error('No session returned.');
-    const snapshot = snapshotOf(result.data.session, Date.now());
+    const session = await readWidgetSession(client, 15000);
+    const snapshot = snapshotOf(session, Date.now());
     last.set(machine.id, snapshot);
     return {
       kind: 'machine',

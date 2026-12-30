@@ -340,6 +340,32 @@ function outputSetup({
   return { query, reads };
 }
 describe('authenticated GraphQL bridge', () => {
+  it('reports aggregate computer readings with one authenticated snapshot', async () => {
+    const { query, calls } = setup();
+    const operation =
+      '{ session { computerStats { load1 load5 load15 logicalCpus memoryStallPercent memoryPressureLevel memoryAvailableBytes swapFreeBytes swapTotalBytes } } }';
+    expect((await query(operation, {}, false)).status).toBe(401);
+    expect(calls).toHaveLength(0);
+    const { body } = await query(operation);
+    expect(body.errors).toBeUndefined();
+    const stats = body.data.session.computerStats;
+    if (stats.swapTotalBytes !== null) {
+      expect(stats.swapFreeBytes).toBeGreaterThanOrEqual(0);
+      expect(stats.swapFreeBytes).toBeLessThanOrEqual(stats.swapTotalBytes);
+    }
+    if (process.platform !== 'win32') {
+      for (const key of ['load1', 'load5', 'load15'])
+        expect(stats[key]).toBeGreaterThanOrEqual(0);
+    }
+    if (stats.memoryStallPercent !== null) {
+      expect(stats.memoryStallPercent).toBeGreaterThanOrEqual(0);
+      expect(stats.memoryStallPercent).toBeLessThanOrEqual(100);
+    }
+    expect([null, 'NORMAL', 'WARNING', 'CRITICAL']).toContain(
+      stats.memoryPressureLevel,
+    );
+    expect(calls.map((c) => c.method)).toEqual(['session.snapshot']);
+  });
   it('requires authentication before discovery and returns only declared fields', async () => {
     let discoveries = 0;
     const app = createBridge({

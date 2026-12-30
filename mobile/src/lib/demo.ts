@@ -25,6 +25,30 @@ function simulate(tasks: string[][]) {
   const session: Session = {
     version: '0.10.0',
     protocol: 22,
+    computerStats:
+      tasks === fixtures
+        ? {
+            load1: 2.48,
+            memoryAvailableBytes: 12 * 1024 ** 3,
+            swapFreeBytes: 5.5 * 1024 ** 3,
+            swapTotalBytes: 8 * 1024 ** 3,
+            load5: 1.86,
+            load15: 1.27,
+            logicalCpus: 8,
+            memoryStallPercent: 0.32,
+            memoryPressureLevel: null,
+          }
+        : {
+            load1: 3.91,
+            memoryAvailableBytes: null,
+            swapFreeBytes: 768 * 1024 ** 2,
+            swapTotalBytes: 2 * 1024 ** 3,
+            load5: 4.15,
+            load15: 3.16,
+            logicalCpus: 12,
+            memoryStallPercent: null,
+            memoryPressureLevel: 'NORMAL',
+          },
     projects,
     workspaces: [],
     tabs: [],
@@ -83,6 +107,10 @@ function simulate(tasks: string[][]) {
     const ok = { ok: true };
     switch (name) {
       case 'Session':
+      case 'ProjectStats':
+      case 'ProjectHeadroom':
+      case 'WidgetHeadroom':
+      case 'WidgetStats':
       case 'ProjectSession':
       case 'WidgetAgents':
         return { session };

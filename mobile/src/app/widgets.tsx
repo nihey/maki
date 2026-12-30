@@ -51,6 +51,17 @@ const examples: WidgetState = {
   problem: null,
   snapshot: snapshotOf(
     {
+      computerStats: {
+        load1: 2.48,
+        memoryAvailableBytes: 12 * 1024 ** 3,
+        swapFreeBytes: 5.5 * 1024 ** 3,
+        swapTotalBytes: 8 * 1024 ** 3,
+        load5: 1.86,
+        load15: 1.27,
+        logicalCpus: 8,
+        memoryStallPercent: 0.32,
+        memoryPressureLevel: null,
+      },
       workspaces: ['Orbit', 'Notes', 'Atlas'].map((label) => ({
         id: label,
         label,
@@ -177,7 +188,7 @@ export default function Widgets() {
         </View>
         <Text style={s.muted}>
           Follow the active computer from your home screen. These examples use
-          fictional agents.
+          fictional agents and readings.
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {widgetKinds.map((key) => (
@@ -269,6 +280,11 @@ export default function Widgets() {
           )}
         </View>
         <Text style={s.body}>{captions[kind]}</Text>
+        <Text style={s.muted}>
+          Where space allows, widgets show 1-, 5- and 15-minute load averages,
+          memory pressure and free swap at the time shown. Tap the reading in
+          Maki for details.
+        </Text>
         {demo ? (
           <Notice message="Leave the demo to add widgets or turn on notifications." />
         ) : android ? (

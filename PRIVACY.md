@@ -1,12 +1,12 @@
 # Maki privacy policy
 
-Effective December 19, 2026.
+Effective December 30, 2026.
 
 Maki is an unofficial Android and iPhone companion for [Herdr](https://github.com/herdrdev/herdr). It is not affiliated with the Herdr project. Its source is published at <https://github.com/nihey/maki>.
 
 ## Summary
 
-The developer runs no server and receives no data from the app. If you use the optional Hermes chat, your computer sends your Hermes messages and the agent output it reads to Hermes's AI model provider. If you scan a pairing code, Google's code scanner sends Google diagnostic and usage data (see below). The app has no accounts, ads or crash reporting, and no analytics of its own. Otherwise it talks only to your own devices: the bridges that you pair (small programs that you run on your own computers) and, when you tap discover, port 8787 of the devices on your tailnet.
+Maki connects directly to your own computers for live sessions. The developer does not receive your pairing credentials, session content or computer readings. Starting with version 1.1.0, the app checks Expo for software updates. If you use the optional Hermes chat, your computer sends your Hermes messages and the agent output it reads to Hermes's AI model provider. If you scan a pairing code, Google's code scanner sends Google diagnostic and usage data (see below). The app has no accounts, ads or crash reporting, and no analytics of its own. When you tap discover, the app checks port 8787 on devices on your tailnet.
 
 ## Offline demo
 
@@ -21,6 +21,8 @@ Removing a machine in the app deletes its saved entry. Clearing app storage or u
 
 ## Data sent over the network
 
+**Software updates.** Release builds from 1.1.0 check Expo for updates at launch, including before pairing and when using the demo. Expo receives the request IP address, a randomly generated installation identifier, platform, runtime version, release channel and update identifiers. Expo uses this information to deliver compatible code and assets and report update adoption and failures to the developer. The app caches updates on the phone. These requests exclude bridge credentials, machine names, agent content and computer readings. See [Expo’s privacy policy](https://expo.dev/privacy).
+
 Maki sends live session requests to the bridge addresses you enter or pick. Use a private Tailscale network or HTTPS. Plain HTTP outside an encrypted network may expose tokens and session data in transit. These requests carry the pairing token, the prompts, keys and text that you send, the sessions and terminals that you start (project, home or other folder, agent kind and name), the commands that you run in terminals, and the agent status and terminal output that your computer returns. When you open device discovery, they also return the names and private addresses of the devices on your tailnet. When you tap discover, the app also sends one request without your pairing token to port 8787 of each online device on your tailnet (at most 64) to see which ones run the bridge; the results are kept only while the screen is open. When you browse folders for a new session, they return the names of the folders on your computer that you open, never files or their contents; the app keeps them only while the folder list is open. This data moves between your phone and your own computer. It is not sent to the developer or to any other party, except for services you choose to use on your computer, including agent and quota providers.
 
 **Scanning a pairing code.** On iPhone, enter the address and token manually. When you tap **scan code**, Android opens Google's code scanner, which is part of Google Play services. The app has no camera permission and never sees the camera image: the scanner hands the app only the text of the code (the bridge address, its pairing token and the computer's name), which the app puts into the pairing fields and saves like a typed pairing. Google states that all image processing happens on the device and that Google does not store the results or image data. The first time it is used, Google Play services may need to download the scanner. Google's ML Kit, which provides the scanner, sends Google diagnostic and usage data when it is used: the device's manufacturer, model and OS version, the app's package name and version, a per-installation identifier that is not meant to identify you or your device, and performance metrics, settings and error codes. Google states that it uses this data for diagnostics and usage analytics, encrypts it in transit and does not transfer it to third parties ([ML Kit's Android data disclosure](https://developers.google.com/ml-kit/android-data-disclosure)).
@@ -31,11 +33,13 @@ In the all-machines view the phone requests task and project information from ea
 
 When you open limits, a configured computer can query its local tools and their account services. Only provider names, remaining percentages and a limited status reach the phone. The app never requests account credentials for those tools.
 
+When refreshing sessions or checking paired computers, Maki can receive the computer's load averages, logical CPU count, memory pressure, available RAM, and free and total swap space. These are system-wide readings. The app keeps no history of them.
+
 The app reads an image from the phone’s clipboard only when you tap the image button. The preview stays on the phone until you choose **add to draft**. This uploads a PNG (up to 3 MiB and 20 megapixels) to your paired computer and puts the file path in the draft. The bridge schedules deletion after one hour and checks for expired files at startup. Cancelling the draft after upload does not delete the file early. If you send the path, an agent may read the image and share it with its provider under that service's own policies.
 
 ## Home screen widgets and local alerts
 
-Widgets display information about the active computer where anyone who can see your Home Screen may read it. Widgets only read status. They cannot approve tasks or send instructions.
+Widgets display information about the active computer where anyone who can see your Home Screen may read it. Android widget images and iPhone widget snapshots can include the 1-, 5- and 15-minute load averages, memory pressure and free swap space. Widgets only read status. They cannot approve tasks or send instructions.
 
 **Android.** Placed widgets can show machine and agent names, workspace labels, status and task titles. Maki reads your bridge when a widget is added, resized or refreshed, about every 30 minutes when Android permits, and while the app's home screen is open. The widget library keeps its last rendered image in private storage, excluded from backups. Cached rows may remain visible when offline.
 
@@ -53,7 +57,7 @@ The app records audio only while dictation is on. Dictation starts when you tap 
 
 ## Permissions
 
-- **Internet:** connects to your bridges.
+- **Internet:** connects to your bridges and checks Expo for app updates.
 - **Microphone:** on-device dictation, only while you are dictating.
 - Android pairing uses Google's code scanner. Maki does not request camera access. On iPhone, Maki uses manual pairing and does not browse your photo library.
 - iPhone can request local network access to reach the bridge and speech recognition access for dictation.

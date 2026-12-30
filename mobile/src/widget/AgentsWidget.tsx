@@ -8,7 +8,13 @@ import {
   type ColorProp,
 } from 'react-native-android-widget';
 import { focusRows, titles, type WidgetKind } from '@/lib/home';
-import { compactMode, badge } from '@/lib/widget-sizes';
+import {
+  compactMode,
+  badge,
+  computerLine,
+  readingHeight,
+} from '@/lib/widget-sizes';
+import { readingLabel, type ComputerSummary } from '@/lib/computer-stats';
 import brand from '../../assets/maki.png';
 import { c, tint, toneColor } from '@/components/ui';
 import {
@@ -40,6 +46,89 @@ type Props = {
   fontScale?: number;
 };
 
+function widgetReading(
+  state: WidgetState,
+  width: number,
+  height: number,
+  scale: number,
+) {
+  if (
+    state.kind !== 'machine' ||
+    state.problem ||
+    state.refreshing ||
+    !state.snapshot?.computer
+  )
+    return null;
+  const line = computerLine(width, height, scale);
+  return line && ({ line, computer: state.snapshot.computer } as const);
+}
+
+function Reading({
+  line,
+  computer,
+  scale,
+}: {
+  line: NonNullable<ReturnType<typeof computerLine>>;
+  computer: NonNullable<ComputerSummary>;
+  scale: number;
+}) {
+  const { load, pressure, swap } = computer;
+  const stacked = line === 'stack';
+  const wide = line === 'wide';
+  const style = {
+    fontFamily: REGULAR,
+    fontSize: wide ? 11 : 10,
+    color: color(c.muted),
+  };
+  const pressureColor =
+    pressure === 'critical'
+      ? c.red
+      : pressure === 'warning'
+        ? c.amber
+        : c.review;
+  return (
+    <FlexWidget
+      style={{
+        width: 'match_parent',
+        height: readingHeight[line] * scale,
+        flexDirection: 'column',
+        alignItems: 'flex-start',
+        justifyContent: 'center',
+      }}
+      clickAction="OPEN_APP"
+      accessibilityLabel={readingLabel(computer)}
+    >
+      {stacked && <TextWidget text="Load 1/5/15m" style={style} maxLines={1} />}
+      <TextWidget
+        text={stacked ? load : 'Load 1/5/15m  ' + load}
+        style={{
+          ...style,
+          color: color(c.text),
+          fontSize: stacked && load.length > 20 ? 9 : style.fontSize,
+        }}
+        maxLines={1}
+      />
+      <FlexWidget
+        style={{
+          flexDirection: stacked ? 'column' : 'row',
+          width: 'match_parent',
+        }}
+      >
+        <TextWidget
+          text={(wide ? 'Memory pressure ' : 'Pressure ') + pressure}
+          style={{ ...style, color: color(pressureColor) }}
+          maxLines={1}
+        />
+        <TextWidget
+          text={(stacked ? '' : ' · ') + 'Swap free ' + swap}
+          style={style}
+          maxLines={1}
+        />
+      </FlexWidget>
+    </FlexWidget>
+  );
+}
+
 export function AgentsWidget({
   state,
   width,
@@ -63,15 +152,16 @@ export function AgentsWidget({
       />
     );
   const snapshot = state.kind === 'machine' ? state.snapshot : null;
+  const scale = Math.max(1, fontScale);
+  const reading = widgetReading(state, width, height, scale);
   const layout = layoutFor(
     width,
-    height,
+    height - (reading ? readingHeight[reading.line] * scale : 0),
     snapshot?.rows.length ?? 0,
     fontScale,
   );
   const stale = state.kind === 'machine' && !!state.problem;
   // Text is sized in sp, so boxes grow with the user's font size.
-  const scale = Math.max(1, fontScale);
   return (
     <FlexWidget
       style={{
@@ -96,6 +186,7 @@ export function AgentsWidget({
           scale={scale}
         />
       )}
+      {!!reading && <Reading {...reading} scale={scale} />}
       {/* The widget library has no fragments: siblings only. */}
       {layout.mode === 'list' && state.kind === 'machine' && snapshot && (
         <FlexWidget
@@ -293,10 +384,15 @@ function CompactWidget({
       : rows.length + ' ' + title;
   const tiny = w < 54 || h < 52;
   const stacked = mode === 'stack';
+  const reading = widgetReading(state, width, height, scale);
   return (
     <FlexWidget
       clickAction="OPEN_APP"
-      accessibilityLabel={'Open Maki. ' + description}
+      accessibilityLabel={
+        'Open Maki. ' +
+        description +
+        (reading ? '. ' + readingLabel(reading.computer) : '')
+      }
       style={{
         width: 'match_parent',
         height: 'match_parent',
@@ -304,7 +400,7 @@ function CompactWidget({
         borderRadius: 14,
         borderWidth: 1,
         borderColor: color(c.frame),
-        padding: stacked ? 10 : 2,
+        padding: stacked ? (reading ? 7 : 10) : reading ? 6 : 2,
         alignItems: 'center',
         justifyContent: 'center',
         flexDirection: 'column',
@@ -378,7 +474,10 @@ function CompactWidget({
                   alignItems: 'center',
                   justifyContent: 'center',
                   ...(stacked
-                    ? { width: 'match_parent', height: 23 * scale }
+                    ? {
+                        width: 'match_parent',
+                        height: (reading ? 16 : 23) * scale,
+                      }
                     : { flex: 1 }),
                 }}
               >
@@ -423,7 +522,7 @@ function CompactWidget({
                   marginLeft: stacked ? 0 : 8,
                 }}
               />
-              {stacked && h >= 145 && !!rows[0]?.detail && (
+              {stacked && h >= (reading ? 201 : 145) && !!rows[0]?.detail && (
                 <TextWidget
                   text={rows[0].detail}
                   maxLines={1}
@@ -447,6 +546,7 @@ function CompactWidget({
           )}
         </FlexWidget>
       )}
+      {!!reading && <Reading {...reading} scale={scale} />}
     </FlexWidget>
   );
 }
@@ -636,9 +736,15 @@ function FocusWidget({
   const accent = stale ? c.dim : inbox ? c.red : c.green;
   const rows = snapshot ? focusRows(snapshot, kind) : [];
   const rowHeight = 28 * scale;
+  const reading = widgetReading(state, width, height, scale);
   const capacity = Math.max(
     0,
-    Math.floor((height - 20 - 54 * scale) / rowHeight),
+    Math.floor(
+      (height -
+        20 -
+        (54 + (reading ? readingHeight[reading.line] : 0)) * scale) /
+        rowHeight,
+    ),
   );
   const narrow = width / scale < 226;
   return (
@@ -731,6 +837,7 @@ function FocusWidget({
               color: color(stale ? c.amber : c.dim),
             }}
           />
+          {!!reading && <Reading {...reading} scale={scale} />}
           {capacity > 0 && !rows.length && (
             <TextWidget
               text={

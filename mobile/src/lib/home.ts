@@ -39,6 +39,7 @@ export function iosEntry(
   return {
     kind,
     title: titles[kind],
+    computer: machine && snapshot ? snapshot.computer : null,
     machine: machine ? name(machine.name, 'Computer') : 'Maki',
     notice: !machine ? 'Open Maki to pair' : !snapshot ? 'Offline' : '',
     time: snapshot ? clock(snapshot.at) : '',

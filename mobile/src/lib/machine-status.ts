@@ -1,6 +1,11 @@
 import { CombinedGraphQLErrors, ServerError } from '@apollo/client/errors';
 import { herdrDown } from './herdr';
 import { group } from './widget';
+import {
+  computerSummary,
+  type ComputerStats,
+  type ComputerSummary,
+} from './computer-stats';
 
 /**
  * One saved machine as the machine list shows it, from a fresh read of its
@@ -8,16 +13,26 @@ import { group } from './widget';
  */
 export type MachineStatus =
   | { kind: 'checking' }
-  | { kind: 'online'; input: number; working: number; agents: number }
+  | {
+      kind: 'online';
+      input: number;
+      working: number;
+      agents: number;
+      computer?: ComputerSummary;
+    }
   | { kind: 'offline' | 'rejected' | 'herdr-down' | 'herdr-stuck' };
 
-export function statusFromAgents(agents: { status: string }[]): MachineStatus {
+export function statusFromAgents(
+  agents: { status: string }[],
+  stats?: ComputerStats | null,
+): MachineStatus {
   const groups = agents.map((agent) => group(agent.status));
   return {
     kind: 'online',
     input: groups.filter((g) => g === 'input').length,
     working: groups.filter((g) => g === 'working').length,
     agents: agents.length,
+    ...(stats && { computer: computerSummary(stats) }),
   };
 }
 

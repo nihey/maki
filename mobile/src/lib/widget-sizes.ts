@@ -38,3 +38,16 @@ export function compactMode(width: number, height: number, fontScale: number) {
 }
 
 export const badge = (n: number) => (n > 99 ? '99+' : String(n));
+
+export const readingHeight = { stack: 56, short: 34, wide: 34 };
+
+/** Reserve two lines (four when stacked) alongside the existing counts. */
+export function computerLine(width: number, height: number, fontScale: number) {
+  const scale = Math.max(1, fontScale);
+  const w = width / scale;
+  const h = height / scale;
+  const mode = compactMode(width, height, fontScale);
+  if (mode === 'stack') return w >= 146 && h >= 162 ? 'stack' : null;
+  if (w < 250 || h < (mode === 'strip' ? 70 : 124)) return null;
+  return w >= 320 ? 'wide' : 'short';
+}

@@ -5,6 +5,7 @@ import {
   iosSizes,
   previewBox,
   compactMode,
+  computerLine,
   badge,
 } from './widget-sizes';
 
@@ -65,5 +66,26 @@ describe('home screen sizes', () => {
       '99+',
       '99+',
     ]);
+  });
+  it('keeps stats out of undersized widgets and reserves room at larger sizes', () => {
+    expect(
+      androidSizes.map((size) => {
+        const { width, height } = previewBox(size, 352);
+        return computerLine(width, height, 1);
+      }),
+    ).toEqual([
+      null,
+      null,
+      'short',
+      'wide',
+      'stack',
+      'short',
+      'wide',
+      'wide',
+      'wide',
+    ]);
+    expect(computerLine(320, 100, 1)).toBeNull();
+    expect(computerLine(320, 155, 1.4)).toBeNull();
+    expect(computerLine(352, 170, 1.25)).toBe('short');
   });
 });

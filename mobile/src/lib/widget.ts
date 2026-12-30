@@ -1,4 +1,9 @@
 import { cleanTitle } from './sessions';
+import {
+  computerSummary,
+  type ComputerStats,
+  type ComputerSummary,
+} from './computer-stats';
 import { statusMark, type StatusMark } from './status';
 
 /** The widget provider's name in app.json (`react-native-android-widget`). */
@@ -13,6 +18,7 @@ export type WidgetAgent = {
   status: string;
 };
 export type WidgetSession = {
+  computerStats?: ComputerStats | null;
   workspaces: { id: string; label: string }[];
   agents: WidgetAgent[];
 };
@@ -26,6 +32,7 @@ export type Row = {
   mark: StatusMark;
 };
 export type Snapshot = {
+  computer: ComputerSummary;
   /** When the bridge answered, in ms since the epoch. */
   at: number;
   counts: Record<Group, number>;
@@ -81,7 +88,7 @@ export function snapshotOf(session: WidgetSession, at: number): Snapshot {
         };
       }),
   );
-  return { at, counts, rows };
+  return { at, counts, rows, computer: computerSummary(session.computerStats) };
 }
 
 /** Opens one agent; the route sends the user home if the machine changed. */

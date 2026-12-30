@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Check, ChevronRight, Laptop, RefreshCw } from 'lucide-react-native';
 import { useSession } from '@/lib/session-context';
+import { readingLabel } from '@/lib/computer-stats';
 import { statusLabel, type MachineStatus } from '@/lib/machine-status';
 import { useMachineStatuses } from '@/hooks/useMachineStatuses';
 import { Button, c, mono, Notice, s, Sheet } from '@/components/ui';
@@ -56,11 +57,14 @@ export function MachinePicker({
     <View style={{ gap: 2 }}>
       {machines.map((machine) => {
         const selected = machine.id === selectedId;
+        const status = statuses[machine.id];
+        const computer = status?.kind === 'online' && status.computer;
+        const summary = computer ? readingLabel(computer) : '';
         return (
           <Pressable
             key={machine.id}
             accessibilityRole="button"
-            accessibilityLabel={`Choose ${machine.name}, ${statusLabel(statuses[machine.id] ?? { kind: 'checking' }).text}`}
+            accessibilityLabel={`Choose ${machine.name}, ${statusLabel(status ?? { kind: 'checking' }).text} ${summary}`}
             accessibilityState={{ selected, disabled }}
             disabled={disabled}
             onPress={() => onPick(machine.id)}
@@ -76,7 +80,15 @@ export function MachinePicker({
               <Text numberOfLines={1} style={[s.body, { fontWeight: '700' }]}>
                 {machine.name}
               </Text>
-              <MachineStatusText status={statuses[machine.id]} />
+              <MachineStatusText status={status} />
+              {!!computer && (
+                <View>
+                  <Text style={s.muted}>Load 1/5/15m {computer.load}</Text>
+                  <Text style={s.muted}>
+                    Pressure {computer.pressure} · Swap free {computer.swap}
+                  </Text>
+                </View>
+              )}
             </View>
             {selected ? (
               <Check size={16} color={c.accent} />

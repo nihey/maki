@@ -102,23 +102,72 @@ export const SESSION = gql`
   }
   ${sessionFields}
 `;
-export const PROJECT_SESSION = gql`
-  query ProjectSession {
-    session {
-      ...SessionFields
-      projects {
-        pinned
-        rows {
-          paneId
-          identity
-          project
-          base
-          suggestion
-        }
+const projectFields = gql`
+  fragment ProjectFields on Session {
+    ...SessionFields
+    projects {
+      pinned
+      rows {
+        paneId
+        identity
+        project
+        base
+        suggestion
       }
     }
   }
   ${sessionFields}
+`;
+const statsFields = gql`
+  fragment StatsFields on Session {
+    computerStats {
+      load1
+      load5
+      load15
+      logicalCpus
+      memoryStallPercent
+      memoryPressureLevel
+    }
+  }
+`;
+const headroomFields = gql`
+  fragment HeadroomFields on Session {
+    ...StatsFields
+    computerStats {
+      swapFreeBytes
+      swapTotalBytes
+      memoryAvailableBytes
+    }
+  }
+  ${statsFields}
+`;
+export const PROJECT_HEADROOM = gql`
+  query ProjectHeadroom {
+    session {
+      ...ProjectFields
+      ...HeadroomFields
+    }
+  }
+  ${projectFields}
+  ${headroomFields}
+`;
+export const PROJECT_SESSION = gql`
+  query ProjectSession {
+    session {
+      ...ProjectFields
+    }
+  }
+  ${projectFields}
+`;
+export const PROJECT_STATS = gql`
+  query ProjectStats {
+    session {
+      ...ProjectFields
+      ...StatsFields
+    }
+  }
+  ${projectFields}
+  ${statsFields}
 `;
 export const ASSIGN_PROJECT = gql`
   mutation AssignProject($paneId: ID!, $identity: ID!, $project: String) {
@@ -187,24 +236,50 @@ export const ATTACH_IMAGE = gql`
     attachImage(paneId: $paneId, identity: $identity, image: $image)
   }
 `;
-// The home screen widget: only the fields it draws. Valid on a 0.4.0 bridge.
+const widgetFields = gql`
+  fragment WidgetFields on Session {
+    workspaces {
+      id
+      label
+    }
+    agents {
+      paneId
+      workspaceId
+      name
+      kind
+      title
+      status
+    }
+  }
+`;
+// The agent list and the fallback for older bridges, including 0.4.0.
 export const WIDGET_AGENTS = gql`
   query WidgetAgents {
     session {
-      workspaces {
-        id
-        label
-      }
-      agents {
-        paneId
-        workspaceId
-        name
-        kind
-        title
-        status
-      }
+      ...WidgetFields
     }
   }
+  ${widgetFields}
+`;
+export const WIDGET_STATS = gql`
+  query WidgetStats {
+    session {
+      ...WidgetFields
+      ...StatsFields
+    }
+  }
+  ${widgetFields}
+  ${statsFields}
+`;
+export const WIDGET_HEADROOM = gql`
+  query WidgetHeadroom {
+    session {
+      ...WidgetFields
+      ...HeadroomFields
+    }
+  }
+  ${widgetFields}
+  ${headroomFields}
 `;
 export const OUTPUT = gql`
   query Output($target: ID!, $source: OutputSource!, $raw: Boolean!) {
