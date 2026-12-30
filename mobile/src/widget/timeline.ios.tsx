@@ -58,7 +58,7 @@ function HomeWidget(
       alignment="leading"
       spacing={compact ? 2 : small ? 6 : 8}
       modifiers={[
-        padding({ all: compact ? 8 : small ? 12 : 14 }),
+        padding({ all: compact ? (small ? 6 : 8) : small ? 12 : 14 }),
         frame({
           maxWidth: Infinity,
           maxHeight: Infinity,
@@ -171,7 +171,11 @@ function HomeWidget(
               <Text modifiers={text(9, dim)}>Load 1/5/15m</Text>
               <Text
                 modifiers={text(
-                  computer.load.length > 20 ? 8 : 10,
+                  computer.load.length > 20
+                    ? 8
+                    : computer.load.length > 17
+                      ? 10
+                      : 11,
                   paper,
                   true,
                 )}
@@ -182,7 +186,7 @@ function HomeWidget(
           ) : (
             <HStack spacing={8}>
               <Text modifiers={text(11, dim)}>Load 1/5/15m</Text>
-              <Text modifiers={text(11, paper, true)}>{computer.load}</Text>
+              <Text modifiers={text(12, paper, true)}>{computer.load}</Text>
             </HStack>
           )}
           {small ? (
@@ -192,7 +196,7 @@ function HomeWidget(
                 <Spacer minLength={0} />
                 <Text
                   modifiers={text(
-                    9,
+                    10,
                     computer.pressure === 'critical' ? coral : blue,
                     true,
                   )}
@@ -203,7 +207,7 @@ function HomeWidget(
               <HStack spacing={2}>
                 <Text modifiers={text(9, dim)}>Swap free</Text>
                 <Spacer minLength={0} />
-                <Text modifiers={text(9, paper, true)}>
+                <Text modifiers={text(10, paper, true)}>
                   {computer.swap ?? '—'}
                 </Text>
               </HStack>
@@ -213,7 +217,7 @@ function HomeWidget(
               <Text modifiers={text(10, dim)}>Memory pressure</Text>
               <Text
                 modifiers={text(
-                  10,
+                  12,
                   computer.pressure === 'critical' ? coral : blue,
                   true,
                 )}
@@ -222,7 +226,7 @@ function HomeWidget(
               </Text>
               <Spacer minLength={0} />
               <Text modifiers={text(10, dim)}>Swap free</Text>
-              <Text modifiers={text(10, paper, true)}>
+              <Text modifiers={text(12, paper, true)}>
                 {computer.swap ?? '—'}
               </Text>
             </HStack>
@@ -234,7 +238,7 @@ function HomeWidget(
           {small ? (data.machine ?? 'Maki') : 'Maki'}
         </Text>
         <Spacer />
-        <Text modifiers={text(10, dim)}>{data.time ?? ''}</Text>
+        <Text modifiers={text(11, paper, true)}>{data.time ?? ''}</Text>
       </HStack>
     </VStack>
   );

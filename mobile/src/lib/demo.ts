@@ -1,4 +1,5 @@
 import { ApolloClient, ApolloLink, InMemoryCache } from '@apollo/client';
+import { keyPreview } from './terminal-keys';
 import { Observable } from 'rxjs';
 import type { Machine } from './machines';
 import type { HermesMessage, Session } from './types';
@@ -178,7 +179,9 @@ function simulate(tasks: string[][]) {
       case 'Prompt':
       case 'SendText':
       case 'Keys': {
-        const line = Array.isArray(v.keys) ? v.keys.join(' ') : String(v.text);
+        const line = Array.isArray(v.keys)
+          ? v.keys.join(' ')
+          : keyPreview(String(v.text));
         output.set(
           paneId,
           (

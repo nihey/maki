@@ -1,3 +1,5 @@
+import { TerminalKeys } from './TerminalKeys';
+import { keyMutation, type TerminalKey } from '@/lib/terminal-keys';
 import { PasteImage } from './PasteImage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -55,20 +57,6 @@ const sources: { label: string; value: Source }[] = [
   { label: 'recent', value: 'RECENT' },
   { label: 'screen', value: 'VISIBLE' },
 ];
-// One line that scrolls sideways; it never wraps.
-const keys = [
-  { label: 'esc', name: 'Escape', key: 'esc' },
-  { label: 'tab', name: 'Tab', key: 'tab' },
-  { label: '↑', name: 'Up arrow', key: 'up' },
-  { label: '↓', name: 'Down arrow', key: 'down' },
-  { label: '←', name: 'Left arrow', key: 'left' },
-  { label: '→', name: 'Right arrow', key: 'right' },
-  { label: 'enter', name: 'Enter', key: 'enter' },
-  { label: '^C', name: 'Ctrl+C', key: 'ctrl+c' },
-  { label: 'y', name: 'y', key: 'y' },
-  { label: 'n', name: 'n', key: 'n' },
-];
-
 const modeNames: Record<ComposerMode, string> = {
   prompt: 'prompt',
   run: 'run command',
@@ -123,7 +111,8 @@ export function AgentScreen({ paneId, raw }: { paneId: string; raw: boolean }) {
     initialMode(raw, handoff?.mode),
   );
   const composer = effectiveMode(mode, hasAgent);
-  const [busy, setBusy] = useState(false);
+  const [sendingKind, setSendingKind] = useState<'draft' | 'key' | null>(null);
+  const busy = sendingKind !== null;
   const [actionError, setActionError] = useState<string | null>(
     handoff?.notice ?? null,
   );
@@ -164,10 +153,14 @@ export function AgentScreen({ paneId, raw }: { paneId: string; raw: boolean }) {
     [frozen, latest],
   );
 
-  const act = async (operation: () => Promise<unknown>, after?: () => void) => {
+  const act = async (
+    kind: 'draft' | 'key',
+    operation: () => Promise<unknown>,
+    after?: () => void,
+  ) => {
     if (sending.current) return;
     sending.current = true;
-    setBusy(true);
+    setSendingKind(kind);
     setSent('');
     try {
       await operation();
@@ -176,7 +169,7 @@ export function AgentScreen({ paneId, raw }: { paneId: string; raw: boolean }) {
       setActionError(errorMessage(reason, true));
     } finally {
       sending.current = false;
-      setBusy(false);
+      setSendingKind(null);
       output.refresh();
       snapshot.refresh();
     }
@@ -190,6 +183,7 @@ export function AgentScreen({ paneId, raw }: { paneId: string; raw: boolean }) {
     const sendMode = composer;
     let enterFailed = false;
     void act(
+      'draft',
       async () => {
         if (sendMode === 'prompt') {
           await client.mutate({
@@ -228,18 +222,10 @@ export function AgentScreen({ paneId, raw }: { paneId: string; raw: boolean }) {
     );
   };
 
-  const sendKey = (key: string) => {
-    if (!client) return;
-    void act(() =>
-      client.mutate({
-        mutation: KEYS,
-        variables: {
-          target: paneId,
-          keys: [key],
-          raw: !hasAgent || composer === 'type',
-        },
-      }),
-    );
+  const sendKey = (key: TerminalKey) => {
+    if (!client || busy || offline) return;
+    const rawKey = !hasAgent || composer === 'type';
+    void act('key', () => client.mutate(keyMutation(key, paneId, rawKey)));
   };
 
   // Programmatic scrolls are never animated, so the only scroll events that
@@ -489,15 +475,10 @@ export function AgentScreen({ paneId, raw }: { paneId: string; raw: boolean }) {
           )}
         </View>
         <View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{
-              paddingHorizontal: 12,
-              paddingVertical: 8,
-              gap: 6,
-            }}
+          <TerminalKeys
+            key={offline ? 'offline' : composer}
+            disabled={busy || offline}
+            onSend={sendKey}
           >
             {!!identity && agent && (
               <PasteImage
@@ -510,23 +491,7 @@ export function AgentScreen({ paneId, raw }: { paneId: string; raw: boolean }) {
                 }
               />
             )}
-            {keys.map((item) => (
-              <Button
-                key={item.key}
-                title={item.label}
-                accessibilityLabel={`Send ${item.name}`}
-                variant={item.key === 'ctrl+c' ? 'danger' : 'secondary'}
-                disabled={busy || offline}
-                onPress={() => sendKey(item.key)}
-                style={{
-                  minHeight: 36,
-                  minWidth: 40,
-                  paddingVertical: 6,
-                  paddingHorizontal: 11,
-                }}
-              />
-            ))}
-          </ScrollView>
+          </TerminalKeys>
           <View style={{ paddingHorizontal: 12, paddingBottom: 8, gap: 6 }}>
             {blocked && composer !== 'type' && (
               <Text
@@ -610,7 +575,7 @@ export function AgentScreen({ paneId, raw }: { paneId: string; raw: boolean }) {
                   setDraft(value);
                   setSent('');
                 }}
-                editable={!busy && !dictation.listening}
+                editable={sendingKind !== 'draft' && !dictation.listening}
                 selectionColor={c.accent}
                 style={{
                   flex: 1,

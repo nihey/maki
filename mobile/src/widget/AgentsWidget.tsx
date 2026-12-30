@@ -30,6 +30,7 @@ import {
 
 // The widget library loads fonts by file name from assets/fonts (app.json).
 const REGULAR = 'JetBrainsMono-Medium';
+// Keep the pixel face for headings. JetBrains Mono keeps 3/8 and 0/6/9 distinct.
 const BOLD = 'JetBrainsMono-Bold';
 const color = (value: string) => value as ColorProp;
 const GROUPS: { group: Group; glyph: string; label: string; tone: string }[] = [
@@ -75,11 +76,23 @@ function Reading({
   const { load, pressure, swap } = computer;
   const stacked = line === 'stack';
   const wide = line === 'wide';
-  const style = {
+  const labelStyle = {
     fontFamily: REGULAR,
     fontSize: wide ? 11 : 10,
     color: color(c.muted),
   };
+  const valueStyle = {
+    fontFamily: BOLD,
+    fontSize: wide ? 12 : 11,
+    color: color(c.text),
+  };
+  // Fit three unusually long averages without shrinking typical readings.
+  const loadSize =
+    stacked && load.length > 21
+      ? 9
+      : !wide && load.length > 19
+        ? 10
+        : valueStyle.fontSize;
   const pressureColor =
     pressure === 'critical'
       ? c.red
@@ -98,32 +111,47 @@ function Reading({
       clickAction="OPEN_APP"
       accessibilityLabel={readingLabel(computer)}
     >
-      {stacked && <TextWidget text="Load 1/5/15m" style={style} maxLines={1} />}
-      <TextWidget
-        text={stacked ? load : 'Load 1/5/15m  ' + load}
+      <FlexWidget
         style={{
-          ...style,
-          color: color(c.text),
-          fontSize: stacked && load.length > 20 ? 9 : style.fontSize,
+          flexDirection: stacked ? 'column' : 'row',
+          alignItems: stacked ? 'flex-start' : 'center',
+          flexGap: stacked ? 0 : 8,
         }}
-        maxLines={1}
-      />
+      >
+        <TextWidget text="Load 1/5/15m" style={labelStyle} maxLines={1} />
+        <TextWidget
+          text={load}
+          style={{ ...valueStyle, fontSize: loadSize }}
+          maxLines={1}
+        />
+      </FlexWidget>
       <FlexWidget
         style={{
           flexDirection: stacked ? 'column' : 'row',
           width: 'match_parent',
+          flexGap: stacked ? 0 : 10,
         }}
       >
-        <TextWidget
-          text={(wide ? 'Memory pressure ' : 'Pressure ') + pressure}
-          style={{ ...style, color: color(pressureColor) }}
-          maxLines={1}
-        />
-        <TextWidget
-          text={(stacked ? '' : ' · ') + 'Swap free ' + swap}
-          style={style}
-          maxLines={1}
-        />
+        <FlexWidget
+          style={{ flexDirection: 'row', alignItems: 'center', flexGap: 4 }}
+        >
+          <TextWidget
+            text={wide ? 'Memory pressure' : 'Pressure'}
+            style={labelStyle}
+            maxLines={1}
+          />
+          <TextWidget
+            text={pressure}
+            style={{ ...valueStyle, color: color(pressureColor) }}
+            maxLines={1}
+          />
+        </FlexWidget>
+        <FlexWidget
+          style={{ flexDirection: 'row', alignItems: 'center', flexGap: 4 }}
+        >
+          <TextWidget text="Swap free" style={labelStyle} maxLines={1} />
+          <TextWidget text={swap} style={valueStyle} maxLines={1} />
+        </FlexWidget>
       </FlexWidget>
     </FlexWidget>
   );
@@ -462,7 +490,7 @@ function CompactWidget({
           {!stacked && w >= 224 && (
             <TextWidget
               text={clock(snapshot.at)}
-              style={{ ...mono(11, c.dim), marginRight: 14 }}
+              style={{ ...mono(11, c.muted, true), marginRight: 14 }}
             />
           )}
           {overview ? (
@@ -538,7 +566,7 @@ function CompactWidget({
               maxLines={1}
               truncate="END"
               style={{
-                ...mono(10, c.dim),
+                ...mono(10, c.muted, true),
                 marginTop: 5,
                 width: 'match_parent',
               }}
@@ -599,7 +627,7 @@ function Counters({
           <TextWidget
             text={String(snapshot.counts[group])}
             style={{
-              fontFamily: 'PixelifySans-Bold',
+              fontFamily: BOLD,
               fontSize: 18,
               color: color(stale ? c.muted : c.text),
             }}
